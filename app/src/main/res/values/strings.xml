@@ -27,6 +27,9 @@
     <string name="keycode_shift">Shift</string>
     <string name="keycode_enter">Enter</string>
     <string name="keycode_space">Spacebar</string>
+    <string name="keycode_caps_lock">Caps Lock</string>
+    <string name="keycode_arrow_left">Move cursor left</string>
+    <string name="keycode_arrow_right">Move cursor right</string>
     <!-- Settings -->
     <string name="layout_and_appearance">Layout &amp; appearance</string>
     <string name="keypress">Keypress</string>

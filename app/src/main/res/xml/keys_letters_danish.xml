@@ -132,7 +132,9 @@
         <Key
             app:keyLabel="j"
             app:keyWidth="9.05%p" />
-        <Key app:keyLabel="k" />
+        <Key
+            app:keyLabel="k"
+            app:keyWidth="9.05%p" />
         <Key
             app:keyLabel="l"
             app:keyWidth="9.05%p"
