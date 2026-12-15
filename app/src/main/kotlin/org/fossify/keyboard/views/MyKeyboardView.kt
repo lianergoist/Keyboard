@@ -405,14 +405,21 @@ class MyKeyboardView @JvmOverloads constructor(
         }
     }
 
-    /** Shrinks the word suggestions to the size of the key labels on low keys, see [getKeyContentScale] */
+    /** Shrinks the word suggestions and the removal question to the size of the key labels on low keys */
     private fun scaleWordSuggestions(keyboard: MyKeyboard) {
         val binding = keyboardViewBinding ?: return
         val key = keyboard.mKeys?.firstOrNull() ?: return
         val keyLabelSize = mKeyTextSize * getKeyContentScale(key)
         val textSize = minOf(resources.getDimension(R.dimen.label_text_size), keyLabelSize)
         binding.run {
-            listOf(wordSuggestionLeft, wordSuggestionMiddle, wordSuggestionRight)
+            listOf(
+                wordSuggestionLeft,
+                wordSuggestionMiddle,
+                wordSuggestionRight,
+                wordSuggestionRemovalQuestion,
+                wordSuggestionRemovalConfirm,
+                wordSuggestionRemovalCancel
+            )
         }.forEach {
             it.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         }
