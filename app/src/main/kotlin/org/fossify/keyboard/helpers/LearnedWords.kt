@@ -38,6 +38,14 @@ class LearnedWords(private val database: WordSuggestionsDatabase) {
         }
     }
 
+    /** Stops suggesting [word], whether it comes from the word list or was learned from typing. */
+    fun removeWord(word: String) {
+        database.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO removed_words (word_lower) VALUES (?)",
+            arrayOf(word.normalizeWord())
+        )
+    }
+
     /** Learn "The" at the start of a sentence as "the" when the lowercase form is already known. */
     private fun getStoredForm(db: SQLiteDatabase, word: String): String {
         val lowercase = word.normalizeWord()

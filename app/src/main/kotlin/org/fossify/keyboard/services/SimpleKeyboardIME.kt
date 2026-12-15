@@ -123,6 +123,7 @@ import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
 import org.fossify.keyboard.helpers.ShiftState
 import org.fossify.keyboard.helpers.SuggestionController
 import org.fossify.keyboard.helpers.VOICE_INPUT_METHOD
+import org.fossify.keyboard.helpers.WordSuggestions
 import org.fossify.keyboard.helpers.cachedVNTelexData
 import org.fossify.keyboard.interfaces.OnKeyboardActionListener
 import org.fossify.keyboard.views.MyKeyboardView
@@ -431,6 +432,11 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
     override fun onWordSuggestionPicked(word: String) {
         currentInputConnection?.let { suggestions.onSuggestionPicked(it, word) }
+    }
+
+    override fun onWordSuggestionRemoved(word: String) {
+        WordSuggestions.getInstance(this).removeSuggestion(word)
+        suggestions.update(currentInputConnection, hasSelection = false)
     }
 
     private fun getCountToDelete(inputConnection: InputConnection): Int {

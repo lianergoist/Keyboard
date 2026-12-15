@@ -54,4 +54,10 @@ interface OnKeyboardActionListener {
      * @param word the suggested word, already matching the case of what was typed
      */
     fun onWordSuggestionPicked(word: String)
+
+    /**
+     * Called when the user confirmed removing a word suggestion, after long pressing it.
+     * @param word the suggested word, in the case it was shown in
+     */
+    fun onWordSuggestionRemoved(word: String)
 }

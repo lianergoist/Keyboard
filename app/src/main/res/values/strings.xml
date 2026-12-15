@@ -60,6 +60,8 @@
     <string name="word_suggestions_import_percent">%d %%</string>
     <string name="word_suggestions_imported">Loaded %d words</string>
     <string name="word_suggestions_invalid_wordlist">This is not a valid .combined word list</string>
+    <string name="word_suggestions_remove_question">Remove “%s” from suggestions?</string>
+    <string name="word_suggestions_remove">Remove</string>
     <!-- Emojis -->
     <string name="emojis">Emojis</string>
     <string name="recently_used">Recently used</string>

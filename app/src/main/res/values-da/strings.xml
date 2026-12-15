@@ -55,4 +55,6 @@
     <string name="show_emoji_key">Vis emoji-tast</string>
     <string name="show_language_switch_key">Vis tast til skift af sprog</string>
     <string name="keypress">Tastetryk</string>
+    <string name="word_suggestions_remove_question">Fjern »%s« fra forslag?</string>
+    <string name="word_suggestions_remove">Fjern</string>
 </resources>

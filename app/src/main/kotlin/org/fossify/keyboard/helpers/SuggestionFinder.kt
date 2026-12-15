@@ -22,6 +22,9 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
         private const val IS_SUGGESTIBLE = "(from_dictionary = 1 OR user_count >= $MIN_USER_COUNT_TO_SUGGEST)"
         private const val IS_SUGGESTIBLE_BIGRAM =
             "(b.from_dictionary = 1 OR b.user_count >= $MIN_USER_COUNT_TO_SUGGEST)"
+
+        // words and addresses the user removed from the suggestions
+        private const val NOT_REMOVED = "NOT IN (SELECT word_lower FROM removed_words)"
     }
 
     /**
@@ -63,7 +66,8 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
     fun findAddresses(prefix: String, limit: Int): List<String> {
         val lower = prefix.normalizeWord()
         val query = "SELECT address FROM addresses WHERE address_lower >= ? AND address_lower < ? " +
-            "AND user_count >= $MIN_USER_COUNT_TO_SUGGEST ORDER BY user_count DESC LIMIT $limit"
+            "AND user_count >= $MIN_USER_COUNT_TO_SUGGEST AND address_lower $NOT_REMOVED " +
+            "ORDER BY user_count DESC LIMIT $limit"
         val addresses = ArrayList<String>()
         database.readableDatabase.rawQuery(query, arrayOf(lower, lower.prefixUpperBound())).forEachRow { cursor ->
             addresses.add(cursor.getString(0))
@@ -74,7 +78,7 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
     private fun addPredictions(db: SQLiteDatabase, prev: String, scores: HashMap<String, Int>) {
         val query = "SELECT b.next, b.freq, b.user_count, IFNULL(w.freq, 0) AS word_freq " +
             "FROM bigrams b LEFT JOIN words w ON w.word = b.next " +
-            "WHERE b.prev = ? AND $IS_SUGGESTIBLE_BIGRAM LIMIT $PREDICTION_LIMIT"
+            "WHERE b.prev = ? AND $IS_SUGGESTIBLE_BIGRAM AND b.next_lower $NOT_REMOVED LIMIT $PREDICTION_LIMIT"
         db.rawQuery(query, arrayOf(prev)).forEachRow { cursor ->
             val wordFrequency = cursor.getInt(cursor.getColumnIndexOrThrow("word_freq"))
             val score = BIGRAM_BONUS + cursor.getInt(1) +
@@ -86,7 +90,7 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
 
     private fun addCompletions(db: SQLiteDatabase, prefix: String, scores: HashMap<String, Int>) {
         val query = "SELECT word, freq, user_count FROM words " +
-            "WHERE word_lower >= ? AND word_lower < ? AND $IS_SUGGESTIBLE " +
+            "WHERE word_lower >= ? AND word_lower < ? AND $IS_SUGGESTIBLE AND word_lower $NOT_REMOVED " +
             "ORDER BY freq + MIN(user_count, $MAX_COUNTED_USES) * $USER_COUNT_WEIGHT DESC LIMIT $CANDIDATE_LIMIT"
         db.rawQuery(query, arrayOf(prefix, prefix.prefixUpperBound())).forEachRow { cursor ->
             val score = cursor.getInt(1) + cursor.getInt(2).coerceAtMost(MAX_COUNTED_USES) * USER_COUNT_WEIGHT
@@ -99,6 +103,7 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
         val query = "SELECT b.next, b.user_count, IFNULL(w.freq, 0) " +
             "FROM bigrams b LEFT JOIN words w ON w.word = b.next " +
             "WHERE b.prev = ? AND b.next_lower >= ? AND b.next_lower < ? AND $IS_SUGGESTIBLE_BIGRAM " +
+            "AND b.next_lower $NOT_REMOVED " +
             "LIMIT $BIGRAM_CANDIDATE_LIMIT"
         db.rawQuery(query, arrayOf(prev, prefix, prefix.prefixUpperBound())).forEachRow { cursor ->
             val score = cursor.getInt(2) + BIGRAM_BONUS +
@@ -108,7 +113,7 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
     }
 
     private fun findKnownWord(db: SQLiteDatabase, word: String): String? {
-        val query = "SELECT word FROM words WHERE word_lower = ? AND $IS_SUGGESTIBLE " +
+        val query = "SELECT word FROM words WHERE word_lower = ? AND $IS_SUGGESTIBLE AND word_lower $NOT_REMOVED " +
             "ORDER BY freq + user_count DESC LIMIT 1"
         db.rawQuery(query, arrayOf(word.normalizeWord())).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getString(0) else null

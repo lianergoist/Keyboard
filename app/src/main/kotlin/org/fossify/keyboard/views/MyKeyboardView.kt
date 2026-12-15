@@ -520,7 +520,15 @@ class MyKeyboardView @JvmOverloads constructor(
             voiceInputButton.beGoneIf(mVoiceInputMethod.isEmpty())
 
             wordSuggestionsHolder.setBackgroundColor(mKeyboardBackgroundColor)
-            arrayOf(wordSuggestionLeft, wordSuggestionMiddle, wordSuggestionRight).forEach {
+            wordSuggestionRemovalHolder.setBackgroundColor(mKeyboardBackgroundColor)
+            arrayOf(
+                wordSuggestionLeft,
+                wordSuggestionMiddle,
+                wordSuggestionRight,
+                wordSuggestionRemovalQuestion,
+                wordSuggestionRemovalConfirm,
+                wordSuggestionRemovalCancel
+            ).forEach {
                 it.setTextColor(mTextColor)
             }
 
@@ -1981,6 +1989,8 @@ class MyKeyboardView @JvmOverloads constructor(
      */
     fun showWordSuggestions(words: List<String>) {
         keyboardViewBinding?.apply {
+            // typing on while asked to remove a suggestion means no
+            wordSuggestionRemovalHolder.beGone()
             if (words.isEmpty() || clipboardManagerHolder.isVisible()) {
                 wordSuggestionsHolder.beGone()
                 if (!clipboardManagerHolder.isVisible()) {
@@ -2002,6 +2012,13 @@ class MyKeyboardView @JvmOverloads constructor(
                         mOnKeyboardActionListener?.onWordSuggestionPicked(word)
                     }
                 }
+                textView.setOnLongClickListener {
+                    if (word != null) {
+                        vibrateIfNeeded()
+                        askToRemoveWordSuggestion(word)
+                    }
+                    true
+                }
             }
 
             // a lone suggestion, like a long email address, gets the whole width
@@ -2009,6 +2026,23 @@ class MyKeyboardView @JvmOverloads constructor(
             wordSuggestionLeft.beGoneIf(isAlone)
             wordSuggestionRight.beGoneIf(isAlone)
             wordSuggestionsHolder.beVisible()
+        }
+    }
+
+    /** Asks in place of the suggestions whether [word] should no longer be suggested. */
+    private fun askToRemoveWordSuggestion(word: String) {
+        keyboardViewBinding?.apply {
+            wordSuggestionRemovalQuestion.text = context.getString(R.string.word_suggestions_remove_question, word)
+            wordSuggestionRemovalConfirm.setOnClickListener {
+                vibrateIfNeeded()
+                wordSuggestionRemovalHolder.beGone()
+                mOnKeyboardActionListener?.onWordSuggestionRemoved(word)
+            }
+            wordSuggestionRemovalCancel.setOnClickListener {
+                vibrateIfNeeded()
+                wordSuggestionRemovalHolder.beGone()
+            }
+            wordSuggestionRemovalHolder.beVisible()
         }
     }
 

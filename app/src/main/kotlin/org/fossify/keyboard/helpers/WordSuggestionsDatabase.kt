@@ -15,7 +15,9 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
         const val MIN_USER_COUNT_TO_SUGGEST = 2
 
         private const val DB_NAME = "word_suggestions.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
+        private const val VERSION_WITH_ADDRESSES = 2
+        private const val VERSION_WITH_REMOVED_WORDS = 3
         private const val INFO_DESCRIPTION = "description"
         private const val INFO_WORD_COUNT = "word_count"
     }
@@ -35,22 +37,28 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
                 "from_dictionary INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(prev, next))"
         )
         db.execSQL("CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT)")
-        createAddressesTable(db)
+        createTablesAddedAfter(db, version = 1)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            createAddressesTable(db)
-        }
+        createTablesAddedAfter(db, oldVersion)
     }
 
-    /** Email addresses learned from typing, suggested once they have been typed a few times. */
-    private fun createAddressesTable(db: SQLiteDatabase) {
-        db.execSQL(
-            "CREATE TABLE addresses (address TEXT PRIMARY KEY, address_lower TEXT NOT NULL, " +
-                "user_count INTEGER NOT NULL DEFAULT 0)"
-        )
-        db.execSQL("CREATE INDEX addresses_lower ON addresses(address_lower)")
+    private fun createTablesAddedAfter(db: SQLiteDatabase, version: Int) {
+        // email addresses learned from typing, suggested once they have been typed a few times
+        if (version < VERSION_WITH_ADDRESSES) {
+            db.execSQL(
+                "CREATE TABLE addresses (address TEXT PRIMARY KEY, address_lower TEXT NOT NULL, " +
+                    "user_count INTEGER NOT NULL DEFAULT 0)"
+            )
+            db.execSQL("CREATE INDEX addresses_lower ON addresses(address_lower)")
+        }
+
+        // words and email addresses the user removed from the suggestions, in their normalized form. They are
+        // kept when the word list is replaced or the learned words are cleared, so they never come back on their own
+        if (version < VERSION_WITH_REMOVED_WORDS) {
+            db.execSQL("CREATE TABLE removed_words (word_lower TEXT PRIMARY KEY)")
+        }
     }
 
     fun getWordlistInfo(): WordlistInfo? {

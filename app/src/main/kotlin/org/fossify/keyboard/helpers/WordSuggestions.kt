@@ -5,6 +5,7 @@ import android.database.SQLException
 import android.os.Handler
 import android.os.Looper
 import java.io.InputStream
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -55,14 +56,22 @@ class WordSuggestions private constructor(context: Context) {
     fun learn(previousWord: String?, word: String) {
         if (isLearnableWord(word)) {
             val previous = previousWord?.takeIf { isLearnableWord(it) }
-            runInBackground { learnedWords.addWord(previous, word) }
+            executor.runInBackground { learnedWords.addWord(previous, word) }
         }
     }
 
     fun learnAddress(address: String) {
         if (isEmailAddress(address)) {
-            runInBackground { learnedWords.addEmailAddress(address) }
+            executor.runInBackground { learnedWords.addEmailAddress(address) }
         }
+    }
+
+    /**
+     * Stops suggesting [word]. Suggestions looked up after this call already leave it out, as
+     * everything runs in order on the same thread.
+     */
+    fun removeSuggestion(word: String) {
+        executor.runInBackground { learnedWords.removeWord(word) }
     }
 
     /** @see WordlistImporter.import */
@@ -90,18 +99,18 @@ class WordSuggestions private constructor(context: Context) {
             }
         }
     }
-
-    /** Learning is best effort, a failed write must never disturb typing. */
-    private fun runInBackground(action: () -> Unit) {
-        executor.execute {
-            try {
-                action()
-            } catch (ignored: SQLException) {
-            }
-        }
-    }
 }
 
 private fun isLearnableWord(word: String): Boolean {
     return isValidWord(word) && word.any { it.isLetter() } && word.all { isWordCharacter(it) }
+}
+
+/** Writing is best effort, a failed write must never disturb typing. */
+private fun ExecutorService.runInBackground(action: () -> Unit) {
+    execute {
+        try {
+            action()
+        } catch (ignored: SQLException) {
+        }
+    }
 }
