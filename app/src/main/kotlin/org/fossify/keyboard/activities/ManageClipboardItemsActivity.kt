@@ -161,19 +161,21 @@ class ManageClipboardItemsActivity : SimpleActivity(), RefreshRecyclerViewListen
         }
 
         ensureBackgroundThread {
-            val clips = clipsDB.getClips().map { it.value }
-            if (clips.isEmpty()) {
-                toast(R.string.no_entries_for_exporting)
-                return@ensureBackgroundThread
+            try {
+                outputStream.bufferedWriter().use { out ->
+                    val clips = clipsDB.getClips().map { it.value }
+                    if (clips.isEmpty()) {
+                        toast(R.string.no_entries_for_exporting)
+                        return@ensureBackgroundThread
+                    }
+
+                    out.write(Gson().toJson(clips))
+                }
+
+                toast(R.string.exporting_successful)
+            } catch (e: Exception) {
+                showErrorToast(e)
             }
-
-
-            val json = Gson().toJson(clips)
-            outputStream.bufferedWriter().use { out ->
-                out.write(json)
-            }
-
-            toast(R.string.exporting_successful)
         }
     }
 
@@ -214,7 +216,9 @@ class ManageClipboardItemsActivity : SimpleActivity(), RefreshRecyclerViewListen
         ensureBackgroundThread {
             try {
                 val token = object : TypeToken<List<String>>() {}.type
-                val clipValues = Gson().fromJson<ArrayList<String>>(inputStream.bufferedReader(), token) ?: ArrayList()
+                val clipValues = inputStream.bufferedReader().use { reader ->
+                    Gson().fromJson<ArrayList<String>>(reader, token)
+                } ?: ArrayList()
                 clipValues.forEach { value ->
                     val clip = Clip(null, value)
                     if (ClipsHelper(this).insertClip(clip) > 0) {
