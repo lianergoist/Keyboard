@@ -2,7 +2,6 @@ package org.fossify.keyboard.helpers
 
 import android.content.Context
 import android.database.SQLException
-import android.database.sqlite.SQLiteDatabase
 import android.os.Handler
 import android.os.Looper
 import java.io.InputStream
@@ -30,6 +29,7 @@ class WordSuggestions private constructor(context: Context) {
 
     private val database = WordSuggestionsDatabase(context)
     private val finder = SuggestionFinder(database)
+    private val learnedWords = LearnedWords(database)
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val latestRequest = AtomicInteger()
@@ -39,20 +39,12 @@ class WordSuggestions private constructor(context: Context) {
      * so fast typing never shows stale suggestions.
      */
     fun getSuggestions(previousWord: String?, prefix: String, callback: (List<String>) -> Unit) {
-        val requestId = latestRequest.incrementAndGet()
-        executor.execute {
-            val words = try {
-                finder.find(previousWord, prefix, MAX_SUGGESTIONS)
-            } catch (ignored: SQLException) {
-                emptyList()
-            }
+        lookUp(callback) { finder.find(previousWord, prefix, MAX_SUGGESTIONS) }
+    }
 
-            mainHandler.post {
-                if (requestId == latestRequest.get()) {
-                    callback(words)
-                }
-            }
-        }
+    /** Like [getSuggestions], but for email addresses learned from typing. */
+    fun getAddressSuggestions(prefix: String, callback: (List<String>) -> Unit) {
+        lookUp(callback) { finder.findAddresses(prefix, MAX_SUGGESTIONS) }
     }
 
     fun cancelPendingSuggestions() {
@@ -61,16 +53,15 @@ class WordSuggestions private constructor(context: Context) {
 
     /** Remembers that [word] was typed after [previousWord]. */
     fun learn(previousWord: String?, word: String) {
-        if (!isLearnableWord(word)) {
-            return
+        if (isLearnableWord(word)) {
+            val previous = previousWord?.takeIf { isLearnableWord(it) }
+            runInBackground { learnedWords.addWord(previous, word) }
         }
+    }
 
-        executor.execute {
-            try {
-                database.writableDatabase.inTransaction { db -> storeLearnedWord(db, previousWord, word) }
-            } catch (ignored: SQLException) {
-                // learning is best effort, a failed write must never disturb typing
-            }
+    fun learnAddress(address: String) {
+        if (isEmailAddress(address)) {
+            runInBackground { learnedWords.addEmailAddress(address) }
         }
     }
 
@@ -83,41 +74,34 @@ class WordSuggestions private constructor(context: Context) {
 
     fun clearLearnedWords() = database.clearLearnedWords()
 
-    private fun storeLearnedWord(db: SQLiteDatabase, previousWord: String?, word: String) {
-        val storedWord = getStoredForm(db, word)
-        db.execSQL(
-            "INSERT OR IGNORE INTO words (word, word_lower) VALUES (?, ?)",
-            arrayOf(storedWord, storedWord.normalizeWord())
-        )
-        db.execSQL("UPDATE words SET user_count = user_count + 1 WHERE word = ?", arrayOf(storedWord))
+    private fun lookUp(callback: (List<String>) -> Unit, find: () -> List<String>) {
+        val requestId = latestRequest.incrementAndGet()
+        executor.execute {
+            val words = try {
+                find()
+            } catch (ignored: SQLException) {
+                emptyList()
+            }
 
-        if (previousWord != null && isLearnableWord(previousWord)) {
-            val prev = previousWord.normalizeWord()
-            db.execSQL(
-                "INSERT OR IGNORE INTO bigrams (prev, next, next_lower) VALUES (?, ?, ?)",
-                arrayOf(prev, storedWord, storedWord.normalizeWord())
-            )
-            db.execSQL(
-                "UPDATE bigrams SET user_count = user_count + 1 WHERE prev = ? AND next = ?",
-                arrayOf(prev, storedWord)
-            )
+            mainHandler.post {
+                if (requestId == latestRequest.get()) {
+                    callback(words)
+                }
+            }
         }
     }
 
-    /** Learn "The" at the start of a sentence as "the" when the lowercase form is already known. */
-    private fun getStoredForm(db: SQLiteDatabase, word: String): String {
-        val lowercase = word.normalizeWord()
-        val isCapitalized = lowercase != word && word.drop(1) == word.drop(1).normalizeWord()
-        if (!isCapitalized) {
-            return word
-        }
-
-        db.rawQuery("SELECT 1 FROM words WHERE word = ?", arrayOf(lowercase)).use { cursor ->
-            return if (cursor.moveToFirst()) lowercase else word
+    /** Learning is best effort, a failed write must never disturb typing. */
+    private fun runInBackground(action: () -> Unit) {
+        executor.execute {
+            try {
+                action()
+            } catch (ignored: SQLException) {
+            }
         }
     }
+}
 
-    private fun isLearnableWord(word: String): Boolean {
-        return isValidWord(word) && word.any { it.isLetter() } && word.all { isWordCharacter(it) }
-    }
+private fun isLearnableWord(word: String): Boolean {
+    return isValidWord(word) && word.any { it.isLetter() } && word.all { isWordCharacter(it) }
 }

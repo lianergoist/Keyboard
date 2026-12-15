@@ -59,6 +59,18 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
         }
     }
 
+    /** Email addresses learned from typing that start with [prefix], most used first. */
+    fun findAddresses(prefix: String, limit: Int): List<String> {
+        val lower = prefix.normalizeWord()
+        val query = "SELECT address FROM addresses WHERE address_lower >= ? AND address_lower < ? " +
+            "AND user_count >= $MIN_USER_COUNT_TO_SUGGEST ORDER BY user_count DESC LIMIT $limit"
+        val addresses = ArrayList<String>()
+        database.readableDatabase.rawQuery(query, arrayOf(lower, lower.prefixUpperBound())).forEachRow { cursor ->
+            addresses.add(cursor.getString(0))
+        }
+        return addresses
+    }
+
     private fun addPredictions(db: SQLiteDatabase, prev: String, scores: HashMap<String, Int>) {
         val query = "SELECT b.next, b.freq, b.user_count, IFNULL(w.freq, 0) AS word_freq " +
             "FROM bigrams b LEFT JOIN words w ON w.word = b.next " +
@@ -105,7 +117,7 @@ class SuggestionFinder(private val database: WordSuggestionsDatabase) {
 }
 
 /** All strings starting with this one sort below the returned value. */
-private fun String.prefixUpperBound() = this + '￿'
+private fun String.prefixUpperBound() = this + '\uFFFF'
 
 private fun HashMap<String, Int>.addCandidate(word: String, score: Int) {
     val existing = get(word)

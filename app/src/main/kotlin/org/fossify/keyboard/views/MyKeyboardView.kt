@@ -50,6 +50,7 @@ import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
+import org.fossify.commons.extensions.beInvisible
 import org.fossify.commons.extensions.beInvisibleIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
@@ -58,6 +59,7 @@ import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.isVisible
 import org.fossify.commons.extensions.isDynamicTheme
 import org.fossify.commons.extensions.lightenColor
 import org.fossify.commons.extensions.removeUnderlines
@@ -1951,7 +1953,10 @@ class MyKeyboardView @JvmOverloads constructor(
     @RequiresApi(Build.VERSION_CODES.R)
     fun addToClipboardViews(it: InlineContentView, addToFront: Boolean = false) {
         if (keyboardViewBinding?.autofillSuggestionsHolder != null) {
-            keyboardViewBinding?.wordSuggestionsHolder?.beGone()
+            // word suggestions keep their place until they are gone
+            if (keyboardViewBinding?.wordSuggestionsHolder?.isVisible() == true) {
+                it.beInvisible()
+            }
             val newLayoutParams = LinearLayout.LayoutParams(it.layoutParams)
             newLayoutParams.updateMarginsRelative(start = resources.getDimensionPixelSize(R.dimen.normal_margin))
             it.layoutParams = newLayoutParams
@@ -1971,15 +1976,20 @@ class MyKeyboardView @JvmOverloads constructor(
     }
 
     /**
-     * Shows word suggestions in the toolbar, with the best one in the middle.
-     * An empty list hides the suggestions and shows the regular toolbar again.
+     * Shows word suggestions in the toolbar, with the best one in the middle. They take the place of
+     * inline autofill suggestions while shown. An empty list shows the regular toolbar again.
      */
     fun showWordSuggestions(words: List<String>) {
         keyboardViewBinding?.apply {
-            if (words.isEmpty() || hasInlineViews()) {
+            if (words.isEmpty() || clipboardManagerHolder.isVisible()) {
                 wordSuggestionsHolder.beGone()
+                if (!clipboardManagerHolder.isVisible()) {
+                    suggestionsHolder.showAllInlineContentViews()
+                }
                 return
             }
+
+            suggestionsHolder.hideAllInlineContentViews()
 
             val slots = listOf(wordSuggestionMiddle, wordSuggestionLeft, wordSuggestionRight)
             slots.forEachIndexed { index, textView ->
@@ -1993,6 +2003,11 @@ class MyKeyboardView @JvmOverloads constructor(
                     }
                 }
             }
+
+            // a lone suggestion, like a long email address, gets the whole width
+            val isAlone = words.size == 1
+            wordSuggestionLeft.beGoneIf(isAlone)
+            wordSuggestionRight.beGoneIf(isAlone)
             wordSuggestionsHolder.beVisible()
         }
     }

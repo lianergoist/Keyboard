@@ -1,10 +1,12 @@
 package org.fossify.keyboard.helpers
 
+import android.util.Patterns
+
 private const val MAX_WORD_LENGTH = 48
 
 data class WordContext(val previousWord: String?, val currentWord: String)
 
-fun isWordCharacter(char: Char) = char.isLetter() || char == '\'' || char == '’'
+fun isWordCharacter(char: Char) = char.isLetter() || char == '\'' || char == '\u2019'
 
 internal fun isValidWord(word: String) = word.isNotBlank() && word.length <= MAX_WORD_LENGTH
 
@@ -40,6 +42,14 @@ fun getWordContext(textBeforeCursor: CharSequence): WordContext {
     val previousWord = textBeforeCursor.substring(previousStart, previousEnd).takeIf { it.isNotEmpty() }
     return WordContext(previousWord, currentWord)
 }
+
+/** @return the text after the last whitespace, e.g. a partly typed email address */
+fun getTokenBeforeCursor(textBeforeCursor: CharSequence): String {
+    val start = textBeforeCursor.indexOfLast { it.isWhitespace() } + 1
+    return textBeforeCursor.substring(start)
+}
+
+fun isEmailAddress(text: String) = Patterns.EMAIL_ADDRESS.matcher(text).matches()
 
 /** Matches the suggestion's case to what the user has typed so far. */
 fun matchCase(suggestion: String, typed: String): String {

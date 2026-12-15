@@ -15,7 +15,7 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
         const val MIN_USER_COUNT_TO_SUGGEST = 2
 
         private const val DB_NAME = "word_suggestions.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val INFO_DESCRIPTION = "description"
         private const val INFO_WORD_COUNT = "word_count"
     }
@@ -35,9 +35,23 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
                 "from_dictionary INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(prev, next))"
         )
         db.execSQL("CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT)")
+        createAddressesTable(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            createAddressesTable(db)
+        }
+    }
+
+    /** Email addresses learned from typing, suggested once they have been typed a few times. */
+    private fun createAddressesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE addresses (address TEXT PRIMARY KEY, address_lower TEXT NOT NULL, " +
+                "user_count INTEGER NOT NULL DEFAULT 0)"
+        )
+        db.execSQL("CREATE INDEX addresses_lower ON addresses(address_lower)")
+    }
 
     fun getWordlistInfo(): WordlistInfo? {
         val db = readableDatabase
@@ -65,6 +79,7 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
             db.execSQL("UPDATE words SET user_count = 0")
             db.execSQL("DELETE FROM bigrams WHERE from_dictionary = 0")
             db.execSQL("UPDATE bigrams SET user_count = 0")
+            db.execSQL("DELETE FROM addresses")
         }
     }
 
