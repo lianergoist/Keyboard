@@ -369,6 +369,7 @@ class MyKeyboardView @JvmOverloads constructor(
         mMiniKeyboardCache.clear()
         mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
         scaleToolbars(keyboard.mKeyboardHeightMultiplier)
+        scaleWordSuggestions(keyboard)
 
         accessHelper = AccessHelper(this, mKeyboard?.mKeys.orEmpty())
         ViewCompat.setAccessibilityDelegate(this, accessHelper)
@@ -401,6 +402,19 @@ class MyKeyboardView @JvmOverloads constructor(
                 }
                 icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             }
+        }
+    }
+
+    /** Shrinks the word suggestions to the size of the key labels on low keys, see [getKeyContentScale] */
+    private fun scaleWordSuggestions(keyboard: MyKeyboard) {
+        val binding = keyboardViewBinding ?: return
+        val key = keyboard.mKeys?.firstOrNull() ?: return
+        val keyLabelSize = mKeyTextSize * getKeyContentScale(key)
+        val textSize = minOf(resources.getDimension(R.dimen.label_text_size), keyLabelSize)
+        binding.run {
+            listOf(wordSuggestionLeft, wordSuggestionMiddle, wordSuggestionRight)
+        }.forEach {
+            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
         }
     }
 
