@@ -46,7 +46,8 @@ class MyKeyboard {
     var mKeys: MutableList<Key>? = null
 
     /** Width of the screen available to fit the keyboard  */
-    private var mDisplayWidth = 0
+    var mDisplayWidth = 0
+        private set
 
     /** What icon should we show at Enter key  */
     private var mEnterKeyType = IME_ACTION_NONE
@@ -59,7 +60,7 @@ class MyKeyboard {
         private const val TAG_ROW = "Row"
         private const val TAG_KEY = "Key"
         private const val TAG_INCLUDE = "Include"
-        private const val EDGE_LEFT = 0x01
+        const val EDGE_LEFT = 0x01
         private const val EDGE_RIGHT = 0x02
         const val KEYCODE_SHIFT = -1
         const val KEYCODE_MODE_CHANGE = -2
@@ -76,6 +77,9 @@ class MyKeyboard {
         private val BOTTOM_ROW_FUNCTION_KEY_LABELS = setOf(",", ".")
         const val KEYCODE_POPUP_EMOJI = -7
         const val KEYCODE_POPUP_SETTINGS = -8
+        const val KEYCODE_CAPS_LOCK = -9
+        const val KEYCODE_ARROW_LEFT = -10
+        const val KEYCODE_ARROW_RIGHT = -11
 
         // Key roles for special keys
         const val KEY_ROLE_TOOLS = "tools"
@@ -188,7 +192,7 @@ class MyKeyboard {
          * Flags that specify the anchoring to edges of the keyboard for detecting touch events that are just out of the boundary of the key.
          * This is a bit mask of [MyKeyboard.EDGE_LEFT], [MyKeyboard.EDGE_RIGHT].
          */
-        private var edgeFlags = 0
+        var edgeFlags = 0
 
         /** The keyboard that this key belongs to  */
         private val keyboard = parent.parent
@@ -252,6 +256,9 @@ class MyKeyboard {
                 KEYCODE_ENTER -> context.getString(R.string.keycode_enter)
                 KEYCODE_DELETE -> context.getString(R.string.keycode_delete)
                 KEYCODE_SPACE -> context.getString(R.string.keycode_space)
+                KEYCODE_CAPS_LOCK -> context.getString(R.string.keycode_caps_lock)
+                KEYCODE_ARROW_LEFT -> context.getString(R.string.keycode_arrow_left)
+                KEYCODE_ARROW_RIGHT -> context.getString(R.string.keycode_arrow_right)
                 KEYCODE_EMOJI_OR_LANGUAGE -> context.getString(
                     if (context.config.showEmojiKey) R.string.emojis else R.string.keyboard_language
                 )

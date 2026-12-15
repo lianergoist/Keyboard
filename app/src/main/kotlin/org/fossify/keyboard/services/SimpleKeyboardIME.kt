@@ -121,6 +121,7 @@ import org.fossify.keyboard.helpers.MyKeyboard
 import org.fossify.keyboard.helpers.SHOW_KEY_BORDERS
 import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
 import org.fossify.keyboard.helpers.ShiftState
+import org.fossify.keyboard.helpers.TabletKeys
 import org.fossify.keyboard.helpers.VOICE_INPUT_METHOD
 import org.fossify.keyboard.helpers.cachedVNTelexData
 import org.fossify.keyboard.interfaces.OnKeyboardActionListener
@@ -295,6 +296,18 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                 }
                 keyboardView!!.invalidateAllKeys()
             }
+
+            MyKeyboard.KEYCODE_CAPS_LOCK -> {
+                keyboard!!.mShiftState = if (keyboard!!.mShiftState == ShiftState.ON_PERMANENT) {
+                    ShiftState.OFF
+                } else {
+                    ShiftState.ON_PERMANENT
+                }
+                keyboardView!!.invalidateAllKeys()
+            }
+
+            MyKeyboard.KEYCODE_ARROW_LEFT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT)
+            MyKeyboard.KEYCODE_ARROW_RIGHT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT)
 
             MyKeyboard.KEYCODE_ENTER -> {
                 val imeOptionsActionId = getImeOptionsActionId()
@@ -680,8 +693,11 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     private fun constructKeyboard(keyboardXml: Int, enterKeyType: Int): MyKeyboard {
-        val keyboard = MyKeyboard(this, keyboardXml, enterKeyType)
-        return adjustBottomRow(keyboard)
+        val keyboard = adjustBottomRow(MyKeyboard(this, keyboardXml, enterKeyType))
+        if (keyboardMode == KEYBOARD_LETTERS && TabletKeys.isTablet(this)) {
+            TabletKeys.addTo(keyboard, this)
+        }
+        return keyboard
     }
 
     // hacky, but good enough for now

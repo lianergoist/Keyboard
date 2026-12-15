@@ -95,6 +95,9 @@ import org.fossify.keyboard.helpers.LANGUAGE_VIETNAMESE_TELEX
 import org.fossify.keyboard.helpers.LANGUAGE_VN_TELEX
 import org.fossify.keyboard.helpers.MAX_KEYS_PER_MINI_ROW
 import org.fossify.keyboard.helpers.MyKeyboard
+import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_ARROW_LEFT
+import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_ARROW_RIGHT
+import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_CAPS_LOCK
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_DELETE
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_EMOJI_OR_LANGUAGE
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_ENTER
@@ -768,7 +771,7 @@ class MyKeyboardView @JvmOverloads constructor(
                     key.icon = resources.getDrawable(drawableId)
                 }
 
-                if (code == KEYCODE_ENTER) {
+                if (code == KEYCODE_ENTER || isActiveCapsLockKey(code)) {
                     val contrastColor = mPrimaryColor.getContrastColor()
                     key.icon!!.applyColorFilter(contrastColor)
                     key.secondaryIcon?.applyColorFilter(contrastColor.adjustAlpha(0.6f))
@@ -776,6 +779,9 @@ class MyKeyboardView @JvmOverloads constructor(
                     code in arrayOf(
                         KEYCODE_DELETE,
                         KEYCODE_SHIFT,
+                        KEYCODE_CAPS_LOCK,
+                        KEYCODE_ARROW_LEFT,
+                        KEYCODE_ARROW_RIGHT,
                         KEYCODE_EMOJI_OR_LANGUAGE,
                         KEYCODE_POPUP_EMOJI,
                         KEYCODE_POPUP_SETTINGS
@@ -836,10 +842,14 @@ class MyKeyboardView @JvmOverloads constructor(
         mDirtyRect.setEmpty()
     }
 
+    private fun isActiveCapsLockKey(keyCode: Int): Boolean {
+        return keyCode == KEYCODE_CAPS_LOCK && mKeyboard?.mShiftState == ShiftState.ON_PERMANENT
+    }
+
     private fun setupKeyBackground(key: MyKeyboard.Key, keyCode: Int, canvas: Canvas) {
         val keyBackground = when {
             keyCode == KEYCODE_SPACE && key.label.length > 1 -> getSpaceKeyBackground()
-            keyCode == KEYCODE_ENTER -> getEnterKeyBackground()
+            keyCode == KEYCODE_ENTER || isActiveCapsLockKey(keyCode) -> getEnterKeyBackground()
             else -> mKeyBackground
         }
 
@@ -854,7 +864,7 @@ class MyKeyboardView @JvmOverloads constructor(
             else -> intArrayOf()
         }
 
-        if (key.focused || keyCode == KEYCODE_ENTER) {
+        if (key.focused || keyCode == KEYCODE_ENTER || isActiveCapsLockKey(keyCode)) {
             val keyColor = if (key.pressed) {
                 mPrimaryColor.adjustAlpha(0.8f)
             } else {
