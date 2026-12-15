@@ -209,7 +209,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
         val editorInfo = currentInputEditorInfo
         if (config.enableSentencesCapitalization && editorInfo != null && editorInfo.inputType != TYPE_NULL) {
-            if (currentInputConnection.getCursorCapsMode(editorInfo.inputType) != 0) {
+            if ((currentInputConnection?.getCursorCapsMode(editorInfo.inputType) ?: 0) != 0) {
                 keyboard?.setShifted(ShiftState.ON_ONE_CHAR)
                 keyboardView?.invalidateAllKeys()
                 return
@@ -439,7 +439,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
             val editorInfo = currentInputEditorInfo
             if (editorInfo != null && editorInfo.inputType != TYPE_NULL && keyboard?.mShiftState != ShiftState.ON_PERMANENT) {
-                if (currentInputConnection.getCursorCapsMode(editorInfo.inputType) != 0) {
+                if ((currentInputConnection?.getCursorCapsMode(editorInfo.inputType) ?: 0) != 0) {
                     keyboard?.setShifted(ShiftState.ON_ONE_CHAR)
                 }
             }
@@ -514,7 +514,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     private fun moveCursor(moveRight: Boolean) {
-        val inputConnection = currentInputConnection
+        val inputConnection = currentInputConnection ?: return
         val extractedText = inputConnection.getExtractedText(ExtractedTextRequest(), 0) ?: return
         val text = extractedText.text ?: return
         val oldPos = extractedText.selectionStart
@@ -525,7 +525,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }.coerceIn(0, text.length)
 
         if (newPos != oldPos) {
-            inputConnection?.setSelection(newPos, newPos)
+            inputConnection.setSelection(newPos, newPos)
             keyboardView?.performHapticHandleMove()
         }
     }
