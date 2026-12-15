@@ -71,6 +71,64 @@
 
         </org.fossify.keyboard.views.InlineContentViewHorizontalScrollView>
 
+        <LinearLayout
+            android:id="@+id/word_suggestions_holder"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="false"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/voice_input_button"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/word_suggestion_left"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                tools:text="word" />
+
+            <TextView
+                android:id="@+id/word_suggestion_middle"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                android:textStyle="bold"
+                tools:text="word" />
+
+            <TextView
+                android:id="@+id/word_suggestion_right"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                tools:text="word" />
+
+        </LinearLayout>
+
         <ImageView
             android:id="@+id/voice_input_button"
             android:layout_width="@dimen/toolbar_icon_height"

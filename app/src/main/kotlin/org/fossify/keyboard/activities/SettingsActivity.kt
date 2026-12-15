@@ -1,19 +1,28 @@
 package org.fossify.keyboard.activities
 
 import android.content.Intent
+import android.database.SQLException
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import androidx.activity.result.contract.ActivityResultContracts
+import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.launchViewIntent
+import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.NavigationIcon
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isTiramisuPlus
 import org.fossify.commons.models.RadioItem
 import org.fossify.keyboard.R
 import org.fossify.keyboard.databinding.ActivitySettingsBinding
 import org.fossify.keyboard.dialogs.ManageKeyboardLanguagesDialog
+import org.fossify.keyboard.dialogs.WordlistImportDialog
 import org.fossify.keyboard.extensions.config
 import org.fossify.keyboard.extensions.getCurrentVoiceInputMethod
 import org.fossify.keyboard.extensions.getKeyboardLanguageText
@@ -29,12 +38,21 @@ import org.fossify.keyboard.helpers.KEYBOARD_HEIGHT_80_PERCENT
 import org.fossify.keyboard.helpers.KEYBOARD_HEIGHT_90_PERCENT
 import org.fossify.keyboard.helpers.SOUND_ALWAYS
 import org.fossify.keyboard.helpers.SOUND_NONE
+import org.fossify.keyboard.helpers.InvalidWordlistException
 import org.fossify.keyboard.helpers.SOUND_SYSTEM
+import org.fossify.keyboard.helpers.WordSuggestions
+import java.io.IOException
 import java.util.Locale
 import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleActivity() {
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
+
+    private val pickWordlist = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importWordlist(uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +83,7 @@ class SettingsActivity : SimpleActivity() {
         setupShowLanguageSwitchKey()
         setupShowClipboardContent()
         setupSentencesCapitalization()
+        setupWordSuggestions()
         setupShowNumbersRow()
         setupVoiceInputMethod()
 
@@ -270,6 +289,108 @@ class SettingsActivity : SimpleActivity() {
                 config.enableSentencesCapitalization = settingsStartSentencesCapitalized.isChecked
             }
         }
+    }
+
+    private fun setupWordSuggestions() {
+        binding.apply {
+            settingsShowWordSuggestions.isChecked = config.showWordSuggestions
+            settingsShowWordSuggestionsHolder.setOnClickListener {
+                settingsShowWordSuggestions.toggle()
+                config.showWordSuggestions = settingsShowWordSuggestions.isChecked
+                updateWordSuggestionsVisibility()
+            }
+
+            settingsWordlistHolder.setOnClickListener {
+                pickWordlist.launch(arrayOf("*/*"))
+            }
+
+            settingsDownloadWordlistsHolder.setOnClickListener {
+                launchViewIntent(WordSuggestions.WORDLISTS_URL)
+            }
+
+            settingsLearnFromTyping.isChecked = config.learnFromTyping
+            settingsLearnFromTypingHolder.setOnClickListener {
+                settingsLearnFromTyping.toggle()
+                config.learnFromTyping = settingsLearnFromTyping.isChecked
+            }
+
+            settingsClearLearnedWordsHolder.setOnClickListener {
+                ConfirmationDialog(
+                    activity = this@SettingsActivity,
+                    messageId = R.string.word_suggestions_clear_learned_confirmation
+                ) {
+                    ensureBackgroundThread {
+                        WordSuggestions.getInstance(this@SettingsActivity).clearLearnedWords()
+                        toast(R.string.word_suggestions_learned_cleared)
+                    }
+                }
+            }
+        }
+
+        updateWordSuggestionsVisibility()
+        updateWordlistInfo()
+    }
+
+    private fun updateWordSuggestionsVisibility() {
+        val isEnabled = config.showWordSuggestions
+        binding.apply {
+            arrayOf(
+                settingsWordlistHolder,
+                settingsDownloadWordlistsHolder,
+                settingsLearnFromTypingHolder,
+                settingsClearLearnedWordsHolder
+            ).forEach {
+                it.beVisibleIf(isEnabled)
+            }
+        }
+    }
+
+    private fun updateWordlistInfo() {
+        ensureBackgroundThread {
+            val info = WordSuggestions.getInstance(this).getWordlistInfo()
+            runOnUiThread {
+                binding.settingsWordlistValue.text = if (info == null) {
+                    getString(R.string.word_suggestions_no_wordlist)
+                } else {
+                    getString(R.string.word_suggestions_wordlist_summary, info.description, info.wordCount)
+                }
+            }
+        }
+    }
+
+    private fun importWordlist(uri: Uri) {
+        val progressDialog = WordlistImportDialog(this)
+        ensureBackgroundThread {
+            try {
+                val wordCount = WordSuggestions.getInstance(this).importWordlist(
+                    openStream = {
+                        contentResolver.openInputStream(uri) ?: throw InvalidWordlistException()
+                    },
+                    totalBytes = getFileSize(uri),
+                    onProgress = { percent -> runOnUiThread { progressDialog.setProgress(percent) } }
+                )
+
+                toast(getString(R.string.word_suggestions_imported, wordCount))
+                updateWordlistInfo()
+            } catch (ignored: InvalidWordlistException) {
+                toast(R.string.word_suggestions_invalid_wordlist)
+            } catch (e: IOException) {
+                showErrorToast(e)
+            } catch (e: SQLException) {
+                showErrorToast(e)
+            } catch (e: SecurityException) {
+                showErrorToast(e)
+            } finally {
+                runOnUiThread { progressDialog.dismiss() }
+            }
+        }
+    }
+
+    /** @return the size of the file in bytes, or -1 if the provider doesn't know it */
+    private fun getFileSize(uri: Uri): Long {
+        return contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else -1L
+        } ?: -1L
     }
 
     private fun setupShowEmojiKey() {

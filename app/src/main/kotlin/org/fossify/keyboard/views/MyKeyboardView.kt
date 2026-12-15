@@ -517,6 +517,11 @@ class MyKeyboardView @JvmOverloads constructor(
             voiceInputButton.applyColorFilter(mTextColor)
             voiceInputButton.beGoneIf(mVoiceInputMethod.isEmpty())
 
+            wordSuggestionsHolder.setBackgroundColor(mKeyboardBackgroundColor)
+            arrayOf(wordSuggestionLeft, wordSuggestionMiddle, wordSuggestionRight).forEach {
+                it.setTextColor(mTextColor)
+            }
+
             mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
 
             topClipboardDivider.beGoneIf(wasDarkened)
@@ -1946,6 +1951,7 @@ class MyKeyboardView @JvmOverloads constructor(
     @RequiresApi(Build.VERSION_CODES.R)
     fun addToClipboardViews(it: InlineContentView, addToFront: Boolean = false) {
         if (keyboardViewBinding?.autofillSuggestionsHolder != null) {
+            keyboardViewBinding?.wordSuggestionsHolder?.beGone()
             val newLayoutParams = LinearLayout.LayoutParams(it.layoutParams)
             newLayoutParams.updateMarginsRelative(start = resources.getDimensionPixelSize(R.dimen.normal_margin))
             it.layoutParams = newLayoutParams
@@ -1962,6 +1968,33 @@ class MyKeyboardView @JvmOverloads constructor(
     fun clearClipboardViews() {
         keyboardViewBinding?.autofillSuggestionsHolder?.removeAllViews()
         updateSuggestionsToolbarLayout()
+    }
+
+    /**
+     * Shows word suggestions in the toolbar, with the best one in the middle.
+     * An empty list hides the suggestions and shows the regular toolbar again.
+     */
+    fun showWordSuggestions(words: List<String>) {
+        keyboardViewBinding?.apply {
+            if (words.isEmpty() || hasInlineViews()) {
+                wordSuggestionsHolder.beGone()
+                return
+            }
+
+            val slots = listOf(wordSuggestionMiddle, wordSuggestionLeft, wordSuggestionRight)
+            slots.forEachIndexed { index, textView ->
+                val word = words.getOrNull(index)
+                textView.text = word.orEmpty()
+                textView.isEnabled = word != null
+                textView.setOnClickListener {
+                    if (word != null) {
+                        vibrateIfNeeded()
+                        mOnKeyboardActionListener?.onWordSuggestionPicked(word)
+                    }
+                }
+            }
+            wordSuggestionsHolder.beVisible()
+        }
     }
 
     private fun updateSuggestionsToolbarLayout() {

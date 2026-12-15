@@ -19,6 +19,13 @@ import android.text.InputType.TYPE_CLASS_TEXT
 import android.text.InputType.TYPE_MASK_CLASS
 import android.text.InputType.TYPE_MASK_VARIATION
 import android.text.InputType.TYPE_NULL
+import android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+import android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+import android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_URI
+import android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+import android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
 import android.text.TextUtils
 import android.util.Size
 import android.view.KeyEvent
@@ -26,6 +33,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
 import android.view.inputmethod.EditorInfo.IME_ACTION_NONE
 import android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION
 import android.view.inputmethod.EditorInfo.IME_MASK_ACTION
@@ -72,6 +80,7 @@ import org.fossify.keyboard.extensions.getKeyboardBackgroundColor
 import org.fossify.keyboard.extensions.getKeyboardLanguageText
 import org.fossify.keyboard.extensions.getSelectedLanguagesSorted
 import org.fossify.keyboard.extensions.getStrokeColor
+import org.fossify.keyboard.extensions.isDeviceLocked
 import org.fossify.keyboard.extensions.safeStorageContext
 import org.fossify.keyboard.helpers.HEIGHT_PERCENTAGE
 import org.fossify.keyboard.helpers.KEYBOARD_LANGUAGE
@@ -117,6 +126,11 @@ import org.fossify.keyboard.helpers.LANGUAGE_SWEDISH
 import org.fossify.keyboard.helpers.LANGUAGE_TURKISH
 import org.fossify.keyboard.helpers.LANGUAGE_TURKISH_Q
 import org.fossify.keyboard.helpers.LANGUAGE_UKRAINIAN
+import org.fossify.keyboard.helpers.LANGUAGE_VIETNAMESE_TELEX
+import org.fossify.keyboard.helpers.WordSuggestions
+import org.fossify.keyboard.helpers.getWordContext
+import org.fossify.keyboard.helpers.isWordCharacter
+import org.fossify.keyboard.helpers.matchCase
 import org.fossify.keyboard.helpers.MyKeyboard
 import org.fossify.keyboard.helpers.SHOW_KEY_BORDERS
 import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
@@ -142,6 +156,18 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         const val KEYBOARD_NUMBERS = 3
         const val KEYBOARD_PHONE = 4
         const val KEYBOARD_SYMBOLS_ALT = 5
+
+        // how much text before the cursor is read to find the current and previous word
+        private const val WORD_CONTEXT_LENGTH = 64
+
+        private val NO_SUGGESTIONS_VARIATIONS = setOf(
+            TYPE_TEXT_VARIATION_PASSWORD,
+            TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            TYPE_TEXT_VARIATION_URI
+        )
     }
 
     private var keyboard: MyKeyboard? = null
@@ -153,6 +179,8 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var enterKeyType = IME_ACTION_NONE
     private var switchToLetters = false
     private var breakIterator: BreakIterator? = null
+    private var wordSuggestionsEnabled = false
+    private var learningEnabled = false
 
     private lateinit var binding: KeyboardViewKeyboardBinding
 
@@ -177,9 +205,16 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
         updateBackgroundColors()
+        val hasSelection = editorInfo != null && editorInfo.initialSelStart != editorInfo.initialSelEnd
+        updateWordSuggestions(hasSelection)
         binding.keyboardHolder.post {
             ViewCompat.requestApplyInsets(binding.keyboardHolder)
         }
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        hideWordSuggestions()
     }
 
     override fun onPress(primaryCode: Int) {
@@ -199,6 +234,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         if (isNougatPlus()) {
             breakIterator = BreakIterator.getCharacterInstance(ULocale.getDefault())
         }
+        updateWordSuggestionsMode(attribute)
         updateShiftKeyState()
     }
 
@@ -297,6 +333,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             }
 
             MyKeyboard.KEYCODE_ENTER -> {
+                learnCurrentWord(inputConnection)
                 val imeOptionsActionId = getImeOptionsActionId()
                 if (imeOptionsActionId != IME_ACTION_NONE) {
                     inputConnection.performEditorAction(imeOptionsActionId)
@@ -355,6 +392,10 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
             else -> {
                 var codeChar = code.toChar()
+                if (!isWordCharacter(codeChar)) {
+                    learnCurrentWord(inputConnection)
+                }
+
                 val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
 
                 if (Character.isLetter(codeChar) && keyboard!!.mShiftState > ShiftState.OFF) {
@@ -407,6 +448,83 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                     }
                 }
             }
+        }
+    }
+
+    override fun onWordSuggestionPicked(word: String) {
+        val inputConnection = currentInputConnection ?: return
+        val context = getWordContext(inputConnection.getTextBeforeCursor(WORD_CONTEXT_LENGTH, 0) ?: "")
+        inputConnection.beginBatchEdit()
+        if (context.currentWord.isNotEmpty()) {
+            inputConnection.deleteSurroundingText(context.currentWord.length, 0)
+        }
+        inputConnection.commitText("$word ", 1)
+        inputConnection.endBatchEdit()
+
+        if (learningEnabled) {
+            WordSuggestions.getInstance(this).learn(context.previousWord, word)
+        }
+    }
+
+    private fun updateWordSuggestionsMode(editorInfo: EditorInfo) {
+        val variation = editorInfo.inputType and TYPE_MASK_VARIATION
+        wordSuggestionsEnabled = config.showWordSuggestions &&
+            inputTypeClass == TYPE_CLASS_TEXT &&
+            variation !in NO_SUGGESTIONS_VARIATIONS &&
+            (editorInfo.inputType and TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0 &&
+            config.keyboardLanguage != LANGUAGE_VIETNAMESE_TELEX &&
+            !isDeviceLocked
+
+        // incognito keyboards (e.g. private browser tabs) ask us not to learn anything
+        learningEnabled = wordSuggestionsEnabled &&
+            config.learnFromTyping &&
+            (editorInfo.imeOptions and IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+
+        if (!wordSuggestionsEnabled) {
+            hideWordSuggestions()
+        }
+    }
+
+    private fun updateWordSuggestions(hasSelection: Boolean) {
+        if (!wordSuggestionsEnabled) {
+            return
+        }
+
+        val inputConnection = currentInputConnection
+        val textBeforeCursor = inputConnection?.getTextBeforeCursor(WORD_CONTEXT_LENGTH, 0)
+        // don't suggest anything when the cursor is in the middle of a word
+        val isInsideWord = inputConnection?.getTextAfterCursor(1, 0)?.firstOrNull()?.let(::isWordCharacter) == true
+        if (textBeforeCursor == null || hasSelection || isInsideWord) {
+            hideWordSuggestions()
+            return
+        }
+
+        val context = getWordContext(textBeforeCursor)
+        if (context.currentWord.isEmpty() && context.previousWord == null) {
+            hideWordSuggestions()
+            return
+        }
+
+        val typed = context.currentWord
+        WordSuggestions.getInstance(this).getSuggestions(context.previousWord, typed) { words ->
+            keyboardView?.showWordSuggestions(words.map { matchCase(it, typed) }.distinct())
+        }
+    }
+
+    private fun hideWordSuggestions() {
+        WordSuggestions.getInstance(this).cancelPendingSuggestions()
+        keyboardView?.showWordSuggestions(emptyList())
+    }
+
+    private fun learnCurrentWord(inputConnection: InputConnection) {
+        if (!learningEnabled) {
+            return
+        }
+
+        val textBeforeCursor = inputConnection.getTextBeforeCursor(WORD_CONTEXT_LENGTH, 0) ?: return
+        val context = getWordContext(textBeforeCursor)
+        if (context.currentWord.isNotEmpty()) {
+            WordSuggestions.getInstance(this).learn(context.previousWord, context.currentWord)
         }
     }
 
@@ -506,6 +624,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             keyboardView?.closeClipboardManager()
         }
         updateShiftKeyState()
+        updateWordSuggestions(hasSelection = newSelStart != newSelEnd)
     }
 
     override fun onUpdateCursorAnchorInfo(cursorAnchorInfo: CursorAnchorInfo?) {

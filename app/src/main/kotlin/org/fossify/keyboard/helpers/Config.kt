@@ -63,6 +63,14 @@ class Config(context: Context) : BaseConfig(context) {
         }
         set(showNumbersRow) = prefs.edit().putBoolean(SHOW_NUMBERS_ROW, showNumbersRow).apply()
 
+    var showWordSuggestions: Boolean
+        get() = prefs.getBoolean(SHOW_WORD_SUGGESTIONS, false)
+        set(showWordSuggestions) = prefs.edit().putBoolean(SHOW_WORD_SUGGESTIONS, showWordSuggestions).apply()
+
+    var learnFromTyping: Boolean
+        get() = prefs.getBoolean(LEARN_FROM_TYPING, true)
+        set(learnFromTyping) = prefs.edit().putBoolean(LEARN_FROM_TYPING, learnFromTyping).apply()
+
     var voiceInputMethod: String
         get() = prefs.getString(VOICE_INPUT_METHOD, "")!!
         set(voiceInputMethod) = prefs.edit().putString(VOICE_INPUT_METHOD, voiceInputMethod).apply()
