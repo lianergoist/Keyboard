@@ -33,6 +33,7 @@ import android.view.ViewConfiguration
 import android.view.animation.AccelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
@@ -42,6 +43,7 @@ import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMarginsRelative
 import androidx.emoji2.text.EmojiCompat
 import androidx.emoji2.text.EmojiCompat.EMOJI_SUPPORTED
@@ -119,6 +121,7 @@ import org.fossify.keyboard.models.ClipsSectionLabel
 import org.fossify.keyboard.models.ListItem
 import java.util.Arrays
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @SuppressLint("UseCompatLoadingForDrawables", "ClickableViewAccessibility")
 class MyKeyboardView @JvmOverloads constructor(
@@ -243,6 +246,7 @@ class MyKeyboardView @JvmOverloads constructor(
         private const val MSG_REPEAT = 2
         private const val MSG_LONGPRESS = 3
         private const val DELAY_AFTER_PREVIEW = 100
+        private const val CAPS_LOCK_ICON_SCALE = 0.8f
         private const val DEBOUNCE_TIME = 70
         private const val REPEAT_INTERVAL = 50 // ~20 keys per second
         private const val REPEAT_START_DELAY = 400
@@ -355,6 +359,7 @@ class MyKeyboardView @JvmOverloads constructor(
         computeProximityThreshold(keyboard)
         mMiniKeyboardCache.clear()
         mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
+        scaleToolbars(keyboard.mKeyboardHeightMultiplier)
 
         accessHelper = AccessHelper(this, mKeyboard?.mKeys.orEmpty())
         ViewCompat.setAccessibilityDelegate(this, accessHelper)
@@ -363,6 +368,30 @@ class MyKeyboardView @JvmOverloads constructor(
         // Switching to a different keyboard should abort any pending keys so that the key up
         // doesn't get delivered to the old or new keyboard
         mAbortKey = true // Until the next ACTION_DOWN
+    }
+
+    /** Lowers the toolbars and their icons together with the keys, when the keyboard height is set below 100% */
+    private fun scaleToolbars(heightMultiplier: Float) {
+        val binding = keyboardViewBinding ?: return
+        val scale = heightMultiplier.coerceAtMost(1f)
+        val barHeight = (resources.getDimension(R.dimen.toolbar_height) * scale).roundToInt()
+        val fullIconSize = resources.getDimension(R.dimen.toolbar_icon_height)
+        val iconSize = minOf(fullIconSize.roundToInt(), barHeight)
+        val fullIconPadding = resources.getDimension(org.fossify.commons.R.dimen.small_margin)
+        val iconPadding = (fullIconPadding * iconSize / fullIconSize).roundToInt()
+
+        binding.run {
+            listOf(toolbarHolder, clipboardManagerTopBar, emojiPaletteTopBar, emojiPaletteBottomBar)
+        }.forEach { bar ->
+            bar.updateLayoutParams { height = barHeight }
+            bar.children.filterIsInstance<ImageView>().forEach { icon ->
+                icon.updateLayoutParams {
+                    width = iconSize
+                    height = iconSize
+                }
+                icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
+            }
+        }
     }
 
     /** Sets the top row above the keyboard containing a couple buttons and the clipboard **/
@@ -690,6 +719,7 @@ class MyKeyboardView @JvmOverloads constructor(
             val key = keys[i]
             val code = key.code
             val label = adjustCase(key.label)?.toString()
+            val contentScale = getKeyContentScale(key)
 
             setupKeyBackground(key, code, canvas)
             val textColor = when {
@@ -713,6 +743,7 @@ class MyKeyboardView @JvmOverloads constructor(
                     paint.typeface = customTypeface
                 }
 
+                paint.textSize *= contentScale
                 paint.color = textColor
 
                 val rows = label.split("\n")
@@ -795,8 +826,8 @@ class MyKeyboardView @JvmOverloads constructor(
                 val secondaryIcon = key.secondaryIcon
                 if (secondaryIcon != null) {
                     // When secondary icon exists, shrink main icon to 90%
-                    val keyIconWidth = (keyIcon.intrinsicWidth * 0.9f).toInt()
-                    val keyIconHeight = (keyIcon.intrinsicHeight * 0.9f).toInt()
+                    val keyIconWidth = (keyIcon.intrinsicWidth * 0.9f * contentScale).toInt()
+                    val keyIconHeight = (keyIcon.intrinsicHeight * 0.9f * contentScale).toInt()
 
                     val centerX = key.width / 2
                     val centerY = key.height / 2
@@ -814,10 +845,13 @@ class MyKeyboardView @JvmOverloads constructor(
 
                     drawSecondaryIcon(key, canvas, textColor)
                 } else {
-                    val drawableX = (key.width - keyIcon.intrinsicWidth) / 2
-                    val drawableY = (key.height - keyIcon.intrinsicHeight) / 2
+                    val iconScale = contentScale * if (code == KEYCODE_CAPS_LOCK) CAPS_LOCK_ICON_SCALE else 1f
+                    val keyIconWidth = (keyIcon.intrinsicWidth * iconScale).toInt()
+                    val keyIconHeight = (keyIcon.intrinsicHeight * iconScale).toInt()
+                    val drawableX = (key.width - keyIconWidth) / 2
+                    val drawableY = (key.height - keyIconHeight) / 2
                     canvas.translate(drawableX.toFloat(), drawableY.toFloat())
-                    keyIcon.setBounds(0, 0, keyIcon.intrinsicWidth, keyIcon.intrinsicHeight)
+                    keyIcon.setBounds(0, 0, keyIconWidth, keyIconHeight)
                     keyIcon.draw(canvas)
                     canvas.translate(-drawableX.toFloat(), -drawableY.toFloat())
                 }
@@ -834,6 +868,11 @@ class MyKeyboardView @JvmOverloads constructor(
         mCanvas!!.restore()
         mDrawPending = false
         mDirtyRect.setEmpty()
+    }
+
+    /** Shrinks the labels and icons of keys lower than [R.dimen.full_size_key_height], so that they still fit in */
+    private fun getKeyContentScale(key: MyKeyboard.Key): Float {
+        return (key.height / resources.getDimension(R.dimen.full_size_key_height)).coerceAtMost(1f)
     }
 
     private fun isActiveCapsLockKey(keyCode: Int): Boolean {

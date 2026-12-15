@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Lowered the keys on tablets in landscape, so the keyboard covers less of the screen
+- Lowered the toolbar along with the keys when the keyboard height is set below 100%
+- Shrunk key labels and icons on low keys, so they fit in
 
 ### Fixed
 - Fixed the rightmost key being cut off on the Danish keyboard
