@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Lowered the keys slightly, so the keyboard takes up less of the screen
 - Shift, Backspace, the mode keys and the comma and period keys now stand out from the letter keys when key borders are shown
+- Lowered the keys on tablets in landscape, so the keyboard covers less of the screen
 
 ### Fixed
 - Fixed the rightmost key being cut off on the Danish keyboard
