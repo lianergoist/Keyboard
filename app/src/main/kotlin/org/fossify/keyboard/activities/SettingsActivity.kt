@@ -325,6 +325,18 @@ class SettingsActivity : SimpleActivity() {
                     }
                 }
             }
+
+            settingsRestoreRemovedSuggestionsHolder.setOnClickListener {
+                ConfirmationDialog(
+                    activity = this@SettingsActivity,
+                    messageId = R.string.word_suggestions_restore_removed_confirmation
+                ) {
+                    ensureBackgroundThread {
+                        WordSuggestions.getInstance(this@SettingsActivity).restoreRemovedSuggestions()
+                        toast(R.string.word_suggestions_removed_restored)
+                    }
+                }
+            }
         }
 
         updateWordSuggestionsVisibility()
@@ -338,7 +350,8 @@ class SettingsActivity : SimpleActivity() {
                 settingsWordlistHolder,
                 settingsDownloadWordlistsHolder,
                 settingsLearnFromTypingHolder,
-                settingsClearLearnedWordsHolder
+                settingsClearLearnedWordsHolder,
+                settingsRestoreRemovedSuggestionsHolder
             ).forEach {
                 it.beVisibleIf(isEnabled)
             }

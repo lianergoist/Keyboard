@@ -62,6 +62,9 @@
     <string name="word_suggestions_invalid_wordlist">This is not a valid .combined word list</string>
     <string name="word_suggestions_remove_question">Remove “%s” from suggestions?</string>
     <string name="word_suggestions_remove">Remove</string>
+    <string name="word_suggestions_restore_removed">Restore removed suggestions</string>
+    <string name="word_suggestions_restore_removed_confirmation">Suggest all the words you removed from the suggestions again?</string>
+    <string name="word_suggestions_removed_restored">Removed suggestions restored</string>
     <!-- Emojis -->
     <string name="emojis">Emojis</string>
     <string name="recently_used">Recently used</string>

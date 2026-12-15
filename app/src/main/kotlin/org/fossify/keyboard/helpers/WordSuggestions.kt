@@ -40,12 +40,16 @@ class WordSuggestions private constructor(context: Context) {
      * so fast typing never shows stale suggestions.
      */
     fun getSuggestions(previousWord: String?, prefix: String, callback: (List<String>) -> Unit) {
-        lookUp(callback) { finder.find(previousWord, prefix, MAX_SUGGESTIONS) }
+        executor.lookUpLatest(latestRequest, mainHandler, callback) {
+            finder.find(previousWord, prefix, MAX_SUGGESTIONS)
+        }
     }
 
     /** Like [getSuggestions], but for email addresses learned from typing. */
     fun getAddressSuggestions(prefix: String, callback: (List<String>) -> Unit) {
-        lookUp(callback) { finder.findAddresses(prefix, MAX_SUGGESTIONS) }
+        executor.lookUpLatest(latestRequest, mainHandler, callback) {
+            finder.findAddresses(prefix, MAX_SUGGESTIONS)
+        }
     }
 
     fun cancelPendingSuggestions() {
@@ -83,26 +87,34 @@ class WordSuggestions private constructor(context: Context) {
 
     fun clearLearnedWords() = database.clearLearnedWords()
 
-    private fun lookUp(callback: (List<String>) -> Unit, find: () -> List<String>) {
-        val requestId = latestRequest.incrementAndGet()
-        executor.execute {
-            val words = try {
-                find()
-            } catch (ignored: SQLException) {
-                emptyList()
-            }
-
-            mainHandler.post {
-                if (requestId == latestRequest.get()) {
-                    callback(words)
-                }
-            }
-        }
-    }
+    fun restoreRemovedSuggestions() = database.restoreRemovedWords()
 }
 
 private fun isLearnableWord(word: String): Boolean {
     return isValidWord(word) && word.any { it.isLetter() } && word.all { isWordCharacter(it) }
+}
+
+/** Runs [find] in the background and delivers its result on [handler], unless a newer request was made since. */
+private fun ExecutorService.lookUpLatest(
+    latestRequest: AtomicInteger,
+    handler: Handler,
+    callback: (List<String>) -> Unit,
+    find: () -> List<String>
+) {
+    val requestId = latestRequest.incrementAndGet()
+    execute {
+        val words = try {
+            find()
+        } catch (ignored: SQLException) {
+            emptyList()
+        }
+
+        handler.post {
+            if (requestId == latestRequest.get()) {
+                callback(words)
+            }
+        }
+    }
 }
 
 /** Writing is best effort, a failed write must never disturb typing. */

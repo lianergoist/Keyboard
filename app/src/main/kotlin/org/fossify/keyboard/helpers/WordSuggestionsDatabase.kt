@@ -91,6 +91,11 @@ class WordSuggestionsDatabase(context: Context) : SQLiteOpenHelper(context, DB_N
         }
     }
 
+    /** Lets the words and email addresses the user removed from the suggestions be suggested again. */
+    fun restoreRemovedWords() {
+        writableDatabase.execSQL("DELETE FROM removed_words")
+    }
+
     private fun getInfo(db: SQLiteDatabase, key: String): String? {
         db.rawQuery("SELECT value FROM info WHERE key = ?", arrayOf(key)).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getString(0) else null

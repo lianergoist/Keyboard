@@ -57,4 +57,7 @@
     <string name="keypress">Tastetryk</string>
     <string name="word_suggestions_remove_question">Fjern »%s« fra forslag?</string>
     <string name="word_suggestions_remove">Fjern</string>
+    <string name="word_suggestions_restore_removed">Gendan fjernede forslag</string>
+    <string name="word_suggestions_restore_removed_confirmation">Skal alle de ord, du har fjernet fra forslagene, foreslås igen?</string>
+    <string name="word_suggestions_removed_restored">Fjernede forslag er gendannet</string>
 </resources>
