@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Added Caps Lock and arrow keys to the keyboard on tablets
 
+### Changed
+- Lowered the keys on tablets in landscape, so the keyboard covers less of the screen
+
 ### Fixed
 - Fixed the rightmost key being cut off on the Danish keyboard
 - Fixed the letter ё being untypeable on the Russian keyboard; long-press the е key to type it ([#405])
