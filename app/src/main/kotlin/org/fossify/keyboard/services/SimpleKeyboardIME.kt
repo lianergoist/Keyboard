@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
@@ -42,6 +43,7 @@ import androidx.autofill.inline.common.TextViewStyle
 import androidx.autofill.inline.common.ViewStyle
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.Insets as InsetsCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -153,6 +155,16 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var enterKeyType = IME_ACTION_NONE
     private var switchToLetters = false
     private var breakIterator: BreakIterator? = null
+
+    // the width the keys can use, as measured for the current screen width; system bars and cutouts at the sides
+    // of the screen, like the navigation bar in landscape, are left out
+    private var availableKeyboardWidth = 0
+    private var availableKeyboardWidthScreen = 0
+    private var builtKeyboardWidth = 0
+
+    private var systemBarInsets = InsetsCompat.NONE
+    private var cutoutInsets = InsetsCompat.NONE
+    private var cutoutRects = emptyList<Rect>()
 
     private lateinit var binding: KeyboardViewKeyboardBinding
 
@@ -656,11 +668,52 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         window.window?.apply {
             WindowCompat.enableEdgeToEdge(this)
             ViewCompat.setOnApplyWindowInsetsListener(binding.keyboardHolder) { view, insets ->
-                val system = insets.getInsetsIgnoringVisibility(Type.systemBars())
-                binding.keyboardHolder.updatePadding(bottom = system.bottom)
+                systemBarInsets = insets.getInsetsIgnoringVisibility(Type.systemBars())
+                cutoutInsets = insets.getInsets(Type.displayCutout())
+                cutoutRects = insets.displayCutout?.boundingRects.orEmpty()
+                updateSidePadding()
                 insets
             }
+
+            // the keyboard window can be narrower than the screen, so measure the width the keys can use
+            binding.keyboardHolder.addOnLayoutChangeListener { view, left, _, right, _, _, _, _, _ ->
+                updateSidePadding()
+                val width = right - left - view.paddingLeft - view.paddingRight
+                if (width > 0) {
+                    availableKeyboardWidth = width
+                    availableKeyboardWidthScreen = resources.displayMetrics.widthPixels
+                    if (keyboard != null && builtKeyboardWidth != width) {
+                        view.post { reloadKeyboard() }
+                    }
+                }
+            }
         }
+    }
+
+    // keep clear of system bars at the sides. The keys use the full width even next to a display cutout, like a camera
+    // hole, as it covers only the edge of a key at most, but the toolbar keeps clear of it so suggestions stay readable
+    private fun updateSidePadding() {
+        val toolbarCutout = if (binding.toolbarHolder.overlapsCutout()) cutoutInsets else InsetsCompat.NONE
+        binding.keyboardHolder.updatePadding(
+            left = systemBarInsets.left,
+            right = systemBarInsets.right,
+            bottom = systemBarInsets.bottom
+        )
+        binding.toolbarHolder.updatePadding(
+            left = maxOf(toolbarCutout.left - systemBarInsets.left, 0),
+            right = maxOf(toolbarCutout.right - systemBarInsets.right, 0)
+        )
+    }
+
+    private fun View.overlapsCutout(): Boolean {
+        if (height == 0 || cutoutRects.isEmpty()) {
+            return false
+        }
+
+        val location = IntArray(2)
+        getLocationInWindow(location)
+        val top = location[1]
+        return cutoutRects.any { it.top < top + height && it.bottom > top }
     }
 
     private fun updateBackgroundColors() {
@@ -680,7 +733,14 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     private fun constructKeyboard(keyboardXml: Int, enterKeyType: Int): MyKeyboard {
-        val keyboard = MyKeyboard(this, keyboardXml, enterKeyType)
+        val screenWidth = resources.displayMetrics.widthPixels
+        val keyboardWidth = if (availableKeyboardWidthScreen == screenWidth && availableKeyboardWidth > 0) {
+            availableKeyboardWidth
+        } else {
+            screenWidth
+        }
+        builtKeyboardWidth = keyboardWidth
+        val keyboard = MyKeyboard(this, keyboardXml, enterKeyType, keyboardWidth)
         return adjustBottomRow(keyboard)
     }
 
