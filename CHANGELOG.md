@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fixed the rightmost key being cut off on the Danish keyboard
+- Fixed the keys at the edge being hidden under the navigation bar in landscape ([#219])
 - Fixed the letter ё being untypeable on the Russian keyboard; long-press the е key to type it ([#405])
 
 ## [1.9.1] - 2026-02-02
@@ -168,6 +169,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#157]: https://github.com/FossifyOrg/Keyboard/issues/157
 [#202]: https://github.com/FossifyOrg/Keyboard/issues/202
 [#206]: https://github.com/FossifyOrg/Keyboard/issues/206
+[#219]: https://github.com/FossifyOrg/Keyboard/issues/219
 [#222]: https://github.com/FossifyOrg/Keyboard/issues/222
 [#230]: https://github.com/FossifyOrg/Keyboard/issues/230
 [#234]: https://github.com/FossifyOrg/Keyboard/issues/234
