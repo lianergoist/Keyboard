@@ -32,11 +32,8 @@ object TabletKeys {
     fun addTo(keyboard: MyKeyboard, context: Context) {
         val keys = keyboard.mKeys ?: return
         val rows = keys.groupBy { it.y }.toSortedMap().values.map { row -> row.sortedBy { it.x } }
+        // layouts without a Shift key, like Arabic or Hebrew, get the arrow keys but no Caps Lock key
         val shiftRowIndex = rows.indexOfFirst { row -> row.any { it.code == KEYCODE_SHIFT } }
-        if (shiftRowIndex < 1) {
-            return
-        }
-
         keyboard.mKeys = rows.flatMapIndexed { index, row ->
             when (index) {
                 shiftRowIndex - 1 -> addCapsLockKey(keyboard, context, row)
