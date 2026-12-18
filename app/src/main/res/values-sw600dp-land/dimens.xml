@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Lower keys and toolbar on tablets in landscape, so the keyboard does not cover most of the screen -->
-    <dimen name="key_height">48dp</dimen>
-    <dimen name="toolbar_height">36dp</dimen>
+    <dimen name="key_height">52.8dp</dimen>
+    <dimen name="toolbar_height">39.6dp</dimen>
 </resources>
