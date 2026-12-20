@@ -301,9 +301,15 @@ class MyKeyboard {
      * @param context the application or service context
      * @param xmlLayoutResId the resource file that contains the keyboard layout and keys.
      * @param enterKeyType determines what icon should we show on Enter key
+     * @param keyboardWidth the width available for the keys, the screen width minus any system bars at the sides
      */
-    constructor(context: Context, @XmlRes xmlLayoutResId: Int, enterKeyType: Int) {
-        mDisplayWidth = context.resources.displayMetrics.widthPixels
+    constructor(
+        context: Context,
+        @XmlRes xmlLayoutResId: Int,
+        enterKeyType: Int,
+        keyboardWidth: Int = context.resources.displayMetrics.widthPixels
+    ) {
+        mDisplayWidth = keyboardWidth
         mDefaultHorizontalGap = 0
         mDefaultWidth = mDisplayWidth / 10
         mDefaultHeight = mDefaultWidth
