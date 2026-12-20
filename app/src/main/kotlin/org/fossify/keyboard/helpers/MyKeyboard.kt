@@ -128,9 +128,10 @@ class MyKeyboard {
             this.parent = parent
             val a = res.obtainAttributes(Xml.asAttributeSet(parser), R.styleable.MyKeyboard)
             defaultWidth = getDimensionOrFraction(a, R.styleable.MyKeyboard_keyWidth, parent.mDisplayWidth, parent.mDefaultWidth)
-            defaultHeight = (res.getDimension(R.dimen.key_height) * this.parent.mKeyboardHeightMultiplier).roundToInt()
             defaultHorizontalGap = getDimensionOrFraction(a, R.styleable.MyKeyboard_horizontalGap, parent.mDisplayWidth, parent.mDefaultHorizontalGap)
             isNumbersRow = a.getBoolean(R.styleable.MyKeyboard_isNumbersRow, false)
+            val keyHeight = res.getDimension(if (isNumbersRow) R.dimen.numbers_row_key_height else R.dimen.key_height)
+            defaultHeight = (keyHeight * this.parent.mKeyboardHeightMultiplier).roundToInt()
             a.recycle()
         }
     }
