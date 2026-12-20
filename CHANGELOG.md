@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rearranged the letter keys on tablets like on most tablet keyboards: Tab and Backspace in the top letter row, Caps Lock and Enter in the next one, a Shift key at either end of the bottom letter row, comma, period and hyphen next to the letters and a second ?123 key at the end of the bottom row
 
 ### Changed
-- Lowered the keys slightly, so the keyboard takes up less of the screen
+- Lowered the keys slightly on phones, so the keyboard takes up less of the screen
 - Shift, Backspace, the mode keys and the comma and period keys now stand out from the letter keys when key borders are shown
 - Lowered the toolbar on tablets in landscape, so the keyboard covers less of the screen
 - Lowered the toolbar along with the keys when the keyboard height is set below 100%

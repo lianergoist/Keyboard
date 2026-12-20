@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- tablets have room for higher keys, as on most tablet keyboards -->
+    <dimen name="key_height">60dp</dimen>
+</resources>
