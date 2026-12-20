@@ -389,7 +389,8 @@ class MyKeyboardView @JvmOverloads constructor(
             listOf(toolbarHolder, clipboardManagerTopBar, emojiPaletteTopBar, emojiPaletteBottomBar)
         }.forEach { bar ->
             bar.updateLayoutParams { height = barHeight }
-            bar.children.filterIsInstance<ImageView>().forEach { icon ->
+            // the top divider is an ImageView too, but it must stay a thin line across the whole toolbar
+            bar.children.filterIsInstance<ImageView>().filter { it !== binding.topKeyboardDivider }.forEach { icon ->
                 icon.updateLayoutParams {
                     width = iconSize
                     height = iconSize
