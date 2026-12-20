@@ -201,6 +201,9 @@ class MyKeyboard {
         /** The keyboard that this key belongs to  */
         private val keyboard = parent.parent
 
+        /** Whether this key is in the row of numbers above the letters */
+        val isInNumbersRow = parent.isNumbersRow
+
         /** If this key pops up a mini keyboard, this is the resource id for the XML layout for that keyboard.  */
         var popupResId = 0
 

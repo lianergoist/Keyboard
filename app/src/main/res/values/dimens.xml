@@ -8,6 +8,10 @@
     <dimen name="key_height">50dp</dimen>
     <!-- keys lower than this get smaller labels and icons -->
     <dimen name="full_size_key_height">48dp</dimen>
+    <!-- the space on either side of a key in the numbers row, which leaves more room between them than between the letters -->
+    <dimen name="numbers_row_key_side_margin">8dp</dimen>
+    <!-- large enough to round the ends of the numbers row keys completely -->
+    <dimen name="numbers_row_key_corner_radius">100dp</dimen>
     <dimen name="vertical_correction">-10dp</dimen>
     <dimen name="clip_pin_size">28dp</dimen>
     <dimen name="emoji_item_size">42dp</dimen>

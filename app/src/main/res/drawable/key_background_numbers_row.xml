@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keys of the numbers row are narrower than the letter keys and fully rounded, so the row stands apart from the letters -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/key_normal" android:bottom="@dimen/small_margin" android:left="@dimen/numbers_row_key_side_margin" android:right="@dimen/numbers_row_key_side_margin" android:top="@dimen/small_margin">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white"/>
+            <corners android:radius="@dimen/numbers_row_key_corner_radius"/>
+        </shape>
+    </item>
+</layer-list>

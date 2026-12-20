@@ -213,6 +213,7 @@ class MyKeyboardView @JvmOverloads constructor(
     private var ignoreTouches = false
 
     private var mKeyBackground: Drawable? = null
+    private var mNumbersRowKeyBackground: Drawable? = null
     private var mShowKeyBorders: Boolean = false
     private var mUsingSystemTheme: Boolean = true
     private var mVoiceInputMethod: String = ""
@@ -517,6 +518,11 @@ class MyKeyboardView @JvmOverloads constructor(
             resources.getDrawable(R.drawable.keyboard_key_selector_outlined, context.theme)
         } else {
             resources.getDrawable(R.drawable.keyboard_key_selector, context.theme)
+        }
+        mNumbersRowKeyBackground = if (mShowKeyBorders && isMainKeyboard) {
+            resources.getDrawable(R.drawable.key_background_numbers_row, context.theme)
+        } else {
+            mKeyBackground
         }
 
         if (!isMainKeyboard) {
@@ -892,6 +898,7 @@ class MyKeyboardView @JvmOverloads constructor(
         val keyBackground = when {
             keyCode == KEYCODE_SPACE && key.label.length > 1 -> getSpaceKeyBackground()
             keyCode == KEYCODE_ENTER || isActiveCapsLockKey(keyCode) -> getEnterKeyBackground()
+            key.isInNumbersRow -> mNumbersRowKeyBackground ?: mKeyBackground
             else -> mKeyBackground
         }
 
