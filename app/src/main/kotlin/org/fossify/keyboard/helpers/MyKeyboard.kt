@@ -58,6 +58,7 @@ class MyKeyboard {
         private const val TAG_KEYBOARD = "Keyboard"
         private const val TAG_ROW = "Row"
         private const val TAG_KEY = "Key"
+        private const val TAG_INCLUDE = "Include"
         private const val EDGE_LEFT = 0x01
         private const val EDGE_RIGHT = 0x02
         const val KEYCODE_SHIFT = -1
@@ -351,8 +352,16 @@ class MyKeyboard {
         return Key(res, parent, x, y, parser)
     }
 
+    /**
+     * Reads the rows of a keyboard layout. An `<Include app:keyboardRows="@xml/..." />` tag between the rows is replaced by
+     * the rows of the given file, so that rows shared by many layouts, like the numbers row, only have to be written once.
+     */
     @SuppressLint("UseCompatLoadingForDrawables")
     private fun loadKeyboard(context: Context, parser: XmlResourceParser) {
+        // the file being read, which differs from parser while reading an included file
+        var currentParser = parser
+        // the parsers of the files that include the file being read, the innermost last
+        val includingParsers = ArrayList<XmlResourceParser>()
         var inKey = false
         var inRow = false
         var row = 0
@@ -362,12 +371,20 @@ class MyKeyboard {
         var currentRow: Row? = null
         val res = context.resources
         try {
-            var event: Int
-            while (parser.next().also { event = it } != XmlResourceParser.END_DOCUMENT) {
-                if (event == XmlResourceParser.START_TAG) {
-                    when (parser.name) {
+            while (true) {
+                val event = currentParser.next()
+                if (event == XmlResourceParser.END_DOCUMENT) {
+                    if (includingParsers.isEmpty()) {
+                        break
+                    }
+
+                    // continue with the file that included the one just finished
+                    currentParser.close()
+                    currentParser = includingParsers.removeAt(includingParsers.lastIndex)
+                } else if (event == XmlResourceParser.START_TAG) {
+                    when (currentParser.name) {
                         TAG_ROW -> {
-                            currentRow = createRowFromXml(res, parser)
+                            currentRow = createRowFromXml(res, currentParser)
                             if (currentRow.isNumbersRow && !context.config.showNumbersRow) {
                                 continue
                             }
@@ -381,7 +398,7 @@ class MyKeyboard {
                                 continue
                             }
                             inKey = true
-                            key = createKeyFromXml(res, currentRow!!, x, y, parser)
+                            key = createKeyFromXml(res, currentRow!!, x, y, currentParser)
                             if (context.config.showNumbersRow) {
                                 // Removes numbers (i.e 0-9) from the popupCharacters if numbers row is enabled
                                 key.apply {
@@ -406,8 +423,19 @@ class MyKeyboard {
                             currentRow.mKeys.add(key)
                         }
 
+                        TAG_INCLUDE -> {
+                            val includedRowsResId = getIncludedRowsResId(res, currentParser)
+                            if (includedRowsResId != 0) {
+                                includingParsers.add(currentParser)
+                                currentParser = res.getXml(includedRowsResId)
+                            }
+                        }
+
                         TAG_KEYBOARD -> {
-                            parseKeyboardAttributes(res, parser)
+                            // an included file only provides rows, the key sizes come from the layout including it
+                            if (includingParsers.isEmpty()) {
+                                parseKeyboardAttributes(res, currentParser)
+                            }
                         }
                     }
                 } else if (event == XmlResourceParser.END_TAG) {
@@ -425,8 +453,17 @@ class MyKeyboard {
                 }
             }
         } catch (e: Exception) {
+        } finally {
+            (includingParsers + currentParser).filter { it !== parser }.forEach { it.close() }
         }
         mHeight = y
+    }
+
+    private fun getIncludedRowsResId(res: Resources, parser: XmlResourceParser): Int {
+        val a = res.obtainAttributes(Xml.asAttributeSet(parser), R.styleable.MyKeyboard_Include)
+        val resId = a.getResourceId(R.styleable.MyKeyboard_Include_keyboardRows, 0)
+        a.recycle()
+        return resId
     }
 
     private fun parseKeyboardAttributes(res: Resources, parser: XmlResourceParser) {
