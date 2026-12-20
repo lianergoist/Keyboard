@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Changed
 - Lowered the keys slightly, so the keyboard takes up less of the screen
+- Shift, Backspace, the mode keys and the comma and period keys now stand out from the letter keys when key borders are shown
 
 ### Fixed
 - Fixed the letter ё being untypeable on the Russian keyboard; long-press the е key to type it ([#405])

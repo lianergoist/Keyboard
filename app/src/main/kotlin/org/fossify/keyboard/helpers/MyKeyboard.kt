@@ -68,6 +68,12 @@ class MyKeyboard {
         const val KEYCODE_DELETE = -5
         const val KEYCODE_SPACE = 32
         const val KEYCODE_EMOJI_OR_LANGUAGE = -6
+
+        // keys that change the keyboard or delete text rather than type, drawn in a different color than the letters
+        private val FUNCTION_KEY_CODES =
+            setOf(KEYCODE_SHIFT, KEYCODE_MODE_CHANGE, KEYCODE_SYMBOLS_MODE_CHANGE, KEYCODE_DELETE)
+        // the comma and period keys of the bottom row count as function keys too, as in most other keyboards
+        private val BOTTOM_ROW_FUNCTION_KEY_LABELS = setOf(",", ".")
         const val KEYCODE_POPUP_EMOJI = -7
         const val KEYCODE_POPUP_SETTINGS = -8
 
@@ -457,6 +463,11 @@ class MyKeyboard {
             (includingParsers + currentParser).filter { it !== parser }.forEach { it.close() }
         }
         mHeight = y
+    }
+
+    fun isFunctionKey(key: Key): Boolean {
+        return key.code in FUNCTION_KEY_CODES ||
+            (key.label.toString() in BOTTOM_ROW_FUNCTION_KEY_LABELS && mRows.lastOrNull()?.mKeys?.contains(key) == true)
     }
 
     private fun getIncludedRowsResId(res: Resources, parser: XmlResourceParser): Int {

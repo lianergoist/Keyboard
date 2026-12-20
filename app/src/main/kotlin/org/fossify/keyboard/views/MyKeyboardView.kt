@@ -40,6 +40,7 @@ import android.widget.inline.InlineContentView
 import androidx.annotation.RequiresApi
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.updateMarginsRelative
@@ -152,6 +153,7 @@ class MyKeyboardView @JvmOverloads constructor(
     private var mStrokeColor = 0
     private var mKeyColor = 0
     private var mKeyColorPressed = 0
+    private var mFunctionKeyColor = 0
 
     private var mPreviewText: TextView? = null
     private val mPreviewPopup: PopupWindow
@@ -238,6 +240,9 @@ class MyKeyboardView @JvmOverloads constructor(
         private val LONG_PRESSABLE_STATE_SET = intArrayOf(R.attr.state_long_pressable)
         private const val MSG_REMOVE_PREVIEW = 1
         private const val MSG_REPEAT = 2
+
+        // how far the function keys are moved from the color of the letter keys towards the text color
+        private const val FUNCTION_KEY_TEXT_COLOR_RATIO = 0.2f
         private const val MSG_LONGPRESS = 3
         private const val DELAY_AFTER_PREVIEW = 100
         private const val DEBOUNCE_TIME = 70
@@ -473,6 +478,7 @@ class MyKeyboardView @JvmOverloads constructor(
         val isMainKeyboard = changedView == null || changedView.id != R.id.mini_keyboard_view
         mKeyColor = getKeyColor()
         mKeyColorPressed = mKeyColor.adjustAlpha(0.2f)
+        mFunctionKeyColor = ColorUtils.blendARGB(mKeyColor, mTextColor, FUNCTION_KEY_TEXT_COLOR_RATIO)
         mKeyBackground = if (mShowKeyBorders && isMainKeyboard) {
             resources.getDrawable(R.drawable.keyboard_key_selector_outlined, context.theme)
         } else {
@@ -856,10 +862,10 @@ class MyKeyboardView @JvmOverloads constructor(
             }
             keyBackground.applyColorFilter(keyColor)
         } else if (mShowKeyBorders) {
-            val keyColor = if (key.pressed) {
-                mKeyColorPressed
-            } else {
-                mKeyColor
+            val keyColor = when {
+                key.pressed -> mKeyColorPressed
+                mKeyboard?.isFunctionKey(key) == true -> mFunctionKeyColor
+                else -> mKeyColor
             }
 
             keyBackground.applyColorFilter(keyColor)
