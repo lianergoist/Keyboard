@@ -145,6 +145,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         const val KEYBOARD_NUMBERS = 3
         const val KEYBOARD_PHONE = 4
         const val KEYBOARD_SYMBOLS_ALT = 5
+
+        // on screens at least this wide there is enough room to show the app above the keyboard in landscape
+        private const val TABLET_MIN_SMALLEST_WIDTH_DP = 600
     }
 
     private var keyboard: MyKeyboard? = null
@@ -178,6 +181,12 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }
 
         return binding.root
+    }
+
+    // Android uses a fullscreen text field in landscape by default, which hides the app needlessly on tablets
+    override fun onEvaluateFullscreenMode(): Boolean {
+        val isTablet = resources.configuration.smallestScreenWidthDp >= TABLET_MIN_SMALLEST_WIDTH_DP
+        return !isTablet && super.onEvaluateFullscreenMode()
     }
 
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {

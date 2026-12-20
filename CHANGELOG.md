@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fixed the rightmost key being cut off on the Danish keyboard
 - Fixed the letter ё being untypeable on the Russian keyboard; long-press the е key to type it ([#405])
+- The app is no longer hidden behind a fullscreen text field when typing in landscape on tablets
 
 ## [1.9.1] - 2026-02-02
 ### Changed
