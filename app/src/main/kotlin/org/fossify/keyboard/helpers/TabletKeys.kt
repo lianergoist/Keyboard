@@ -36,7 +36,7 @@ object TabletKeys {
 
     // the share of the room left in a letter row that goes to the key at its start, the rest goes to the key at its end
     private const val TAB_KEY_SHARE = 0.45f
-    private const val CAPS_LOCK_KEY_SHARE = 0.55f
+    private const val CAPS_LOCK_KEY_SHARE = 0.5f
     private const val SHIFT_KEY_SHARE = 0.5f
 
     private const val WIDE_BOTTOM_KEY_WIDTH_PERCENT = 0.1f
@@ -140,6 +140,14 @@ object TabletKeys {
             row.forEach { it.y = y }
             layOutRow(row)
         }
+
+        // Caps Lock gets a width halfway between Tab and Shift above and below it, so the left edge steps evenly,
+        // Enter takes the rest of its row
+        val capsLockRow = letterRows[1]
+        val capsLockRowWidth = capsLockKey.width + enterKey.width
+        capsLockKey.width = (tabKey.width + shiftKey.width) / 2
+        enterKey.width = capsLockRowWidth - capsLockKey.width
+        layOutRow(capsLockRow)
     }
 
     /**
