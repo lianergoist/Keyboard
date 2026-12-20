@@ -4,9 +4,9 @@
     <!-- the keys are narrower than a tenth of the width, so that the row is indented at both ends -->
     <Row
         app:isNumbersRow="true"
-        app:keyWidth="9.4%p">
+        app:keyWidth="9.7%p">
         <Key
-            app:horizontalGap="3%p"
+            app:horizontalGap="1.5%p"
             app:keyEdgeFlags="left"
             app:keyLabel="1"
             app:topSmallNumber="1" />
