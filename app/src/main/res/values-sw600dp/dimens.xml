@@ -2,4 +2,6 @@
 <resources>
     <!-- tablets have room for higher keys, as on most tablet keyboards -->
     <dimen name="key_height">60dp</dimen>
+    <!-- the numbers row keys are wide enough on tablets to leave more room between them -->
+    <dimen name="numbers_row_key_side_margin">8dp</dimen>
 </resources>
