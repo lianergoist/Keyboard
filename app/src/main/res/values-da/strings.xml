@@ -59,4 +59,22 @@
     <string name="show_emoji_key">Vis emoji-tast</string>
     <string name="show_language_switch_key">Vis tast til skift af sprog</string>
     <string name="keypress">Tastetryk</string>
+    <string name="show_word_suggestions">Vis ordforslag</string>
+    <string name="word_suggestions_wordlist">Ordliste</string>
+    <string name="word_suggestions_no_wordlist">Ingen, tryk for at indlæse en .combined-fil</string>
+    <string name="word_suggestions_wordlist_summary">%1$s, %2$d ord</string>
+    <string name="word_suggestions_download_wordlists">Hent ordlister</string>
+    <string name="word_suggestions_learn_from_typing">Lær af det, jeg skriver (gemmes kun på denne enhed)</string>
+    <string name="word_suggestions_clear_learned">Glem lærte ord</string>
+    <string name="word_suggestions_clear_learned_confirmation">Slet alle ord og ordpar, der er lært af det, du har skrevet?</string>
+    <string name="word_suggestions_learned_cleared">Lærte ord er slettet</string>
+    <string name="word_suggestions_importing">Indlæser ordliste…</string>
+    <string name="word_suggestions_importing_message">Hold venligst denne skærm åben. Store ordlister kan tage et minut.</string>
+    <string name="word_suggestions_imported">Indlæste %d ord</string>
+    <string name="word_suggestions_invalid_wordlist">Dette er ikke en gyldig .combined-ordliste</string>
+    <string name="word_suggestions_remove_question">Fjern »%s« fra forslag?</string>
+    <string name="word_suggestions_remove">Fjern</string>
+    <string name="word_suggestions_restore_removed">Gendan fjernede forslag</string>
+    <string name="word_suggestions_restore_removed_confirmation">Skal alle de ord, du har fjernet fra forslagene, foreslås igen?</string>
+    <string name="word_suggestions_removed_restored">Fjernede forslag er gendannet</string>
 </resources>

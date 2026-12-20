@@ -49,6 +49,26 @@
     <string name="start_sentences_capitalized">Start sentences with a capital letter</string>
     <string name="show_emoji_key">Show emoji key</string>
     <string name="show_language_switch_key">Show language switch key</string>
+    <!-- Word suggestions -->
+    <string name="show_word_suggestions">Show word suggestions</string>
+    <string name="word_suggestions_wordlist">Word list</string>
+    <string name="word_suggestions_no_wordlist">None, tap to load a .combined file</string>
+    <string name="word_suggestions_wordlist_summary">%1$s, %2$d words</string>
+    <string name="word_suggestions_download_wordlists">Download word lists</string>
+    <string name="word_suggestions_learn_from_typing">Learn from my typing (stored only on this device)</string>
+    <string name="word_suggestions_clear_learned">Clear learned words</string>
+    <string name="word_suggestions_clear_learned_confirmation">Delete all words and word pairs learned from your typing?</string>
+    <string name="word_suggestions_learned_cleared">Learned words deleted</string>
+    <string name="word_suggestions_importing">Loading word list…</string>
+    <string name="word_suggestions_importing_message">Please keep this screen open. Large word lists can take a minute.</string>
+    <string name="word_suggestions_import_percent">%d %%</string>
+    <string name="word_suggestions_imported">Loaded %d words</string>
+    <string name="word_suggestions_invalid_wordlist">This is not a valid .combined word list</string>
+    <string name="word_suggestions_remove_question">Remove “%s” from suggestions?</string>
+    <string name="word_suggestions_remove">Remove</string>
+    <string name="word_suggestions_restore_removed">Restore removed suggestions</string>
+    <string name="word_suggestions_restore_removed_confirmation">Suggest all the words you removed from the suggestions again?</string>
+    <string name="word_suggestions_removed_restored">Removed suggestions restored</string>
     <!-- Emojis -->
     <string name="emojis">Emojis</string>
     <string name="recently_used">Recently used</string>

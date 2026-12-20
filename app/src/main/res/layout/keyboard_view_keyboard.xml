@@ -71,6 +71,115 @@
 
         </org.fossify.keyboard.views.InlineContentViewHorizontalScrollView>
 
+        <LinearLayout
+            android:id="@+id/word_suggestions_holder"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="false"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/voice_input_button"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/word_suggestion_left"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                tools:text="word" />
+
+            <TextView
+                android:id="@+id/word_suggestion_middle"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                android:textStyle="bold"
+                tools:text="word" />
+
+            <TextView
+                android:id="@+id/word_suggestion_right"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                tools:text="word" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/word_suggestion_removal_holder"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/voice_input_button"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/word_suggestion_removal_question"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:paddingStart="@dimen/normal_margin"
+                android:paddingEnd="@dimen/small_margin"
+                android:textSize="@dimen/label_text_size"
+                tools:text="Remove word from suggestions?" />
+
+            <TextView
+                android:id="@+id/word_suggestion_removal_confirm"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingStart="@dimen/normal_margin"
+                android:paddingEnd="@dimen/normal_margin"
+                android:text="@string/word_suggestions_remove"
+                android:textSize="@dimen/label_text_size"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/word_suggestion_removal_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingStart="@dimen/normal_margin"
+                android:paddingEnd="@dimen/normal_margin"
+                android:text="@android:string/cancel"
+                android:textSize="@dimen/label_text_size" />
+
+        </LinearLayout>
+
         <ImageView
             android:id="@+id/voice_input_button"
             android:layout_width="@dimen/toolbar_icon_height"

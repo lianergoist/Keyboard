@@ -121,8 +121,10 @@ import org.fossify.keyboard.helpers.MyKeyboard
 import org.fossify.keyboard.helpers.SHOW_KEY_BORDERS
 import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
 import org.fossify.keyboard.helpers.ShiftState
+import org.fossify.keyboard.helpers.SuggestionController
 import org.fossify.keyboard.helpers.TabletKeys
 import org.fossify.keyboard.helpers.VOICE_INPUT_METHOD
+import org.fossify.keyboard.helpers.WordSuggestions
 import org.fossify.keyboard.helpers.cachedVNTelexData
 import org.fossify.keyboard.interfaces.OnKeyboardActionListener
 import org.fossify.keyboard.views.MyKeyboardView
@@ -154,6 +156,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var enterKeyType = IME_ACTION_NONE
     private var switchToLetters = false
     private var breakIterator: BreakIterator? = null
+    private val suggestions by lazy {
+        SuggestionController(this) { words -> keyboardView?.showWordSuggestions(words) }
+    }
 
     private lateinit var binding: KeyboardViewKeyboardBinding
 
@@ -178,9 +183,21 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
         updateBackgroundColors()
+        val hasSelection = editorInfo != null && editorInfo.initialSelStart != editorInfo.initialSelEnd
+        suggestions.update(currentInputConnection, hasSelection)
         binding.keyboardHolder.post {
             ViewCompat.requestApplyInsets(binding.keyboardHolder)
         }
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        suggestions.hide()
+    }
+
+    override fun onFinishInput() {
+        suggestions.onFinishInput()
+        super.onFinishInput()
     }
 
     override fun onPress(primaryCode: Int) {
@@ -200,6 +217,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         if (isNougatPlus()) {
             breakIterator = BreakIterator.getCharacterInstance(ULocale.getDefault())
         }
+        suggestions.onStartInput(attribute)
         updateShiftKeyState()
     }
 
@@ -257,6 +275,8 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         if (keyboard == null || inputConnection == null) {
             return
         }
+
+        suggestions.onKey(inputConnection, code)
 
         if (code != MyKeyboard.KEYCODE_SHIFT) {
             lastShiftPressTS = 0
@@ -425,6 +445,15 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }
     }
 
+    override fun onWordSuggestionPicked(word: String) {
+        currentInputConnection?.let { suggestions.onSuggestionPicked(it, word) }
+    }
+
+    override fun onWordSuggestionRemoved(word: String) {
+        WordSuggestions.getInstance(this).removeSuggestion(word)
+        suggestions.update(currentInputConnection, hasSelection = false)
+    }
+
     private fun getCountToDelete(inputConnection: InputConnection): Int {
         if (breakIterator == null || !isNougatPlus()) {
             return 1
@@ -521,6 +550,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             keyboardView?.closeClipboardManager()
         }
         updateShiftKeyState()
+        suggestions.update(currentInputConnection, hasSelection = newSelStart != newSelEnd)
     }
 
     override fun onUpdateCursorAnchorInfo(cursorAnchorInfo: CursorAnchorInfo?) {

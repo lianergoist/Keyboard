@@ -48,4 +48,16 @@ interface OnKeyboardActionListener {
      * Called when input method is changed in-app.
      */
     fun changeInputMethod(id: String, subtype: InputMethodSubtype)
+
+    /**
+     * Called when the user taps a word suggestion in the toolbar.
+     * @param word the suggested word, already matching the case of what was typed
+     */
+    fun onWordSuggestionPicked(word: String)
+
+    /**
+     * Called when the user confirmed removing a word suggestion, after long pressing it.
+     * @param word the suggested word, in the case it was shown in
+     */
+    fun onWordSuggestionRemoved(word: String)
 }
