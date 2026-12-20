@@ -34,6 +34,7 @@
     <string name="keycode_caps_lock">Caps Lock</string>
     <string name="keycode_arrow_left">Flyt markøren til venstre</string>
     <string name="keycode_arrow_right">Flyt markøren til højre</string>
+    <string name="keycode_tab">Tab</string>
     <string name="manage_keyboard_languages">Administrer tastatursprog</string>
     <string name="keycode_shift">Shift</string>
     <string name="start_sentences_capitalized">Begynd sætninger med stort bogstav</string>

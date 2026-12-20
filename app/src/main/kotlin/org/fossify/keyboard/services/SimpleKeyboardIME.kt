@@ -308,6 +308,8 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
             MyKeyboard.KEYCODE_ARROW_LEFT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT)
             MyKeyboard.KEYCODE_ARROW_RIGHT -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT)
+            // like on a hardware keyboard, the app decides whether Tab moves to the next field or types a tab
+            MyKeyboard.KEYCODE_TAB -> sendDownUpKeyEvents(KeyEvent.KEYCODE_TAB)
 
             MyKeyboard.KEYCODE_ENTER -> {
                 val imeOptionsActionId = getImeOptionsActionId()

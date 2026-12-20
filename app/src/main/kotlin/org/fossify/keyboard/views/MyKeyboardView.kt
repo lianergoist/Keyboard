@@ -108,6 +108,7 @@ import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_POPUP_EMOJI
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_POPUP_SETTINGS
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_SHIFT
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_SPACE
+import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_TAB
 import org.fossify.keyboard.helpers.MyKeyboard.Companion.KEYCODE_SYMBOLS_MODE_CHANGE
 import org.fossify.keyboard.helpers.RECENTLY_USED_EMOJIS
 import org.fossify.keyboard.helpers.ShiftState
@@ -814,6 +815,7 @@ class MyKeyboardView @JvmOverloads constructor(
                         KEYCODE_CAPS_LOCK,
                         KEYCODE_ARROW_LEFT,
                         KEYCODE_ARROW_RIGHT,
+                        KEYCODE_TAB,
                         KEYCODE_EMOJI_OR_LANGUAGE,
                         KEYCODE_POPUP_EMOJI,
                         KEYCODE_POPUP_SETTINGS

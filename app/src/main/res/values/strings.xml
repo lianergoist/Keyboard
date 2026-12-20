@@ -30,6 +30,7 @@
     <string name="keycode_caps_lock">Caps Lock</string>
     <string name="keycode_arrow_left">Move cursor left</string>
     <string name="keycode_arrow_right">Move cursor right</string>
+    <string name="keycode_tab">Tab</string>
     <!-- Settings -->
     <string name="layout_and_appearance">Layout &amp; appearance</string>
     <string name="keypress">Keypress</string>

@@ -61,7 +61,7 @@ class MyKeyboard {
         private const val TAG_KEY = "Key"
         private const val TAG_INCLUDE = "Include"
         const val EDGE_LEFT = 0x01
-        private const val EDGE_RIGHT = 0x02
+        const val EDGE_RIGHT = 0x02
         const val KEYCODE_SHIFT = -1
         const val KEYCODE_MODE_CHANGE = -2
         const val KEYCODE_SYMBOLS_MODE_CHANGE = -3
@@ -69,17 +69,21 @@ class MyKeyboard {
         const val KEYCODE_DELETE = -5
         const val KEYCODE_SPACE = 32
         const val KEYCODE_EMOJI_OR_LANGUAGE = -6
-
-        // keys that change the keyboard or delete text rather than type, drawn in a different color than the letters
-        private val FUNCTION_KEY_CODES =
-            setOf(KEYCODE_SHIFT, KEYCODE_MODE_CHANGE, KEYCODE_SYMBOLS_MODE_CHANGE, KEYCODE_DELETE)
-        // the comma and period keys of the bottom row count as function keys too, as in most other keyboards
-        private val BOTTOM_ROW_FUNCTION_KEY_LABELS = setOf(",", ".")
         const val KEYCODE_POPUP_EMOJI = -7
         const val KEYCODE_POPUP_SETTINGS = -8
         const val KEYCODE_CAPS_LOCK = -9
         const val KEYCODE_ARROW_LEFT = -10
         const val KEYCODE_ARROW_RIGHT = -11
+        const val KEYCODE_TAB = -12
+
+        // keys that change the keyboard, delete text or move the cursor rather than type,
+        // drawn in a different color than the letters
+        private val FUNCTION_KEY_CODES = setOf(
+            KEYCODE_SHIFT, KEYCODE_CAPS_LOCK, KEYCODE_MODE_CHANGE, KEYCODE_SYMBOLS_MODE_CHANGE, KEYCODE_DELETE,
+            KEYCODE_TAB, KEYCODE_ARROW_LEFT, KEYCODE_ARROW_RIGHT
+        )
+        // the comma and period keys of the bottom row count as function keys too, as in most other keyboards
+        private val BOTTOM_ROW_FUNCTION_KEY_LABELS = setOf(",", ".")
 
         // Key roles for special keys
         const val KEY_ROLE_TOOLS = "tools"
@@ -259,6 +263,7 @@ class MyKeyboard {
                 KEYCODE_CAPS_LOCK -> context.getString(R.string.keycode_caps_lock)
                 KEYCODE_ARROW_LEFT -> context.getString(R.string.keycode_arrow_left)
                 KEYCODE_ARROW_RIGHT -> context.getString(R.string.keycode_arrow_right)
+                KEYCODE_TAB -> context.getString(R.string.keycode_tab)
                 KEYCODE_EMOJI_OR_LANGUAGE -> context.getString(
                     if (context.config.showEmojiKey) R.string.emojis else R.string.keyboard_language
                 )
@@ -474,7 +479,7 @@ class MyKeyboard {
 
     fun isFunctionKey(key: Key): Boolean {
         return key.code in FUNCTION_KEY_CODES ||
-            (key.label.toString() in BOTTOM_ROW_FUNCTION_KEY_LABELS && mRows.lastOrNull()?.mKeys?.contains(key) == true)
+            (key.label.toString() in BOTTOM_ROW_FUNCTION_KEY_LABELS && key.y == mKeys?.maxOfOrNull { it.y })
     }
 
     private fun getIncludedRowsResId(res: Resources, parser: XmlResourceParser): Int {
